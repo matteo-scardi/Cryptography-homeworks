@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HMWK 9: Correlation, Regression &amp; Independence</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg:#ffffff; --card-bg:#f8f8ff; --card-alt:#eef0ff; --border:#c9ccf0;
+      --primary:#4338ca; --primary-hover:#3730a3; --accent:#6366f1; --accent-light:#e0e7ff;
+      --text:#0f1030; --text-muted:#50527a; --ok:#15803d; --bad:#dc2626; --mid:#b45309;
+    }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+      background:var(--bg); color:var(--text); line-height:1.6; padding:24px; }
+    .container { max-width:1240px; margin:0 auto; }
+    header { text-align:center; margin-bottom:24px; }
+    header h1 { font-size:2.1rem; color:var(--primary); margin-bottom:8px; }
+    header p { color:var(--text-muted); font-size:1.05rem; }
+    .ex-switch { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:28px; }
+    .ex-btn { text-align:left; padding:16px 20px; border-radius:12px; border:2px solid var(--border);
+      background:var(--card-bg); cursor:pointer; color:var(--text); transition:all .2s; }
+    .ex-btn:hover { border-color:var(--accent); }
+    .ex-btn .ex-num { display:block; font-size:.78rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--accent); }
+    .ex-btn .ex-title { display:block; font-size:1.12rem; font-weight:700; color:var(--primary); }
+    .ex-btn .ex-sub { display:block; font-size:.85rem; color:var(--text-muted); margin-top:2px; }
+    .ex-btn.active { background:linear-gradient(135deg,var(--card-bg),var(--accent-light));
+      border-color:var(--primary); box-shadow:0 3px 10px rgba(67,56,202,.18); }
+    .exercise { display:none; } .exercise.active { display:block; }
+    .overview-banner { background:linear-gradient(135deg,var(--card-bg),var(--accent-light));
+      border:1px solid var(--border); border-left:5px solid var(--primary); border-radius:10px; padding:22px 26px; margin-bottom:24px; }
+    .overview-banner h2 { font-size:1.25rem; color:var(--primary); margin-bottom:10px; }
+    .overview-banner p { font-size:.95rem; margin-bottom:10px; }
+    .overview-banner p:last-child { margin-bottom:0; }
+    .formula { font-family:ui-monospace,Menlo,Consolas,monospace; background:#fff; padding:10px 12px;
+      border-radius:6px; color:var(--primary); border:1px solid var(--border); font-size:.88rem; margin:8px 0; overflow-x:auto; white-space:pre-wrap; }
+    .nav-tabs { display:flex; gap:10px; margin-bottom:24px; border-bottom:2px solid var(--border); flex-wrap:nowrap; overflow-x:auto; }
+    .nav-tab { padding:10px 16px; background:transparent; border:none; color:var(--text-muted); cursor:pointer;
+      font-size:.92rem; font-weight:600; border-bottom:3px solid transparent; white-space:nowrap; flex-shrink:0; }
+    .nav-tab:hover { color:var(--primary); }
+    .nav-tab.active { color:var(--primary); border-bottom-color:var(--primary); }
+    .tab-content { display:none; } .tab-content.active { display:block; }
+    .grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+    .grid-3 { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; align-items:end; }
+    @media (max-width:950px) { .grid-2,.grid-3,.ex-switch { grid-template-columns:1fr; } }
+    .card { background:var(--card-bg); border:1px solid var(--border); border-radius:10px; padding:22px; margin-bottom:20px; box-shadow:0 2px 8px rgba(0,0,0,.04); }
+    .card h2 { font-size:1.25rem; color:var(--primary); margin-bottom:12px; }
+    .card h3 { font-size:1.05rem; margin:10px 0 6px; }
+    .card p, .card li { font-size:.92rem; margin-bottom:8px; }
+    .card ul, .card ol { margin-left:20px; }
+    .flow-step { background:var(--card-alt); border-left:4px solid var(--primary); padding:14px; margin-bottom:14px; border-radius:6px; }
+    .flow-step h4 { color:var(--primary); margin-bottom:6px; font-size:1rem; }
+    .flow-step p { margin-bottom:6px; }
+    label { display:block; font-weight:500; font-size:.9rem; margin-bottom:6px; }
+    input[type=number], select, textarea { width:100%; padding:10px; border-radius:6px; border:1px solid var(--border);
+      background:#fff; color:var(--text); font-size:.95rem; margin-bottom:12px; }
+    textarea { font-family:ui-monospace,Menlo,Consolas,monospace; font-size:.85rem; min-height:110px; }
+    .btn { padding:10px 16px; border-radius:6px; font-weight:600; cursor:pointer; border:none; background:var(--primary); color:#fff; margin:0 6px 12px 0; }
+    .btn:hover { background:var(--primary-hover); }
+    table { width:100%; border-collapse:collapse; margin-top:10px; font-size:.84rem; }
+    th, td { padding:7px 9px; border:1px solid var(--border); text-align:left; vertical-align:top; }
+    th { background:var(--accent-light); color:var(--primary); }
+    tr:nth-child(even) td { background-color:rgba(238,240,255,.6); }
+    .scroll { overflow-x:auto; }
+    code { font-family:ui-monospace,Menlo,Consolas,monospace; background:var(--accent-light); padding:2px 6px; border-radius:4px;
+      font-size:.84rem; color:var(--primary); border:1px solid #c3c8f2; }
+    .chart-container { position:relative; height:340px; width:100%; margin-top:10px; }
+    .muted { color:var(--text-muted); font-size:.85rem; }
+    .ok { color:var(--ok); font-weight:600; } .bad { color:var(--bad); font-weight:600; } .mid { color:var(--mid); font-weight:600; }
+    .verdict { padding:14px 16px; border-radius:8px; font-size:.95rem; margin-top:12px; border:1px solid var(--border); background:#fff; }
+    .qed { text-align:right; font-weight:700; color:var(--primary); }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>Correlation, Regression &amp; Independence</h1>
+    <p>Regression lines, r as the geometric mean of the slopes, and why independence implies uncorrelation</p>
+  </header>
+
+  <div class="ex-switch">
+    <button class="ex-btn active" onclick="showEx('ex1',this)">
+      <span class="ex-num">Exercise 1</span>
+      <span class="ex-title">Correlation and Regression</span>
+      <span class="ex-sub">Both regression lines, a and b, r = &radic;(b&middot;b&prime;)</span></button>
+    <button class="ex-btn" onclick="showEx('ex2',this)">
+      <span class="ex-num">Exercise 2</span>
+      <span class="ex-title">Independence &rArr; Uncorrelation</span>
+      <span class="ex-sub">Proof, exact verification, why the converse fails</span></button>
+  </div>
+
+  <!-- ===================== EXERCISE 1 ===================== -->
+  <div id="ex1" class="exercise active">
+    <div class="overview-banner">
+      <h2>&#128218; Exercise 1: Correlation and Regression</h2>
+      <p>For a dataset of two variables the page computes the Pearson correlation <code>r</code>, solves the least-squares problem for <strong>both</strong> regression lines (y on x and x on y) to find the intercepts <code>a</code> and slopes <code>b</code>,
+      and verifies that <code>r</code> is the <strong>geometric mean</strong> of the two slopes.</p>
+      <p class="formula">y = a + b&middot;x,  b = S<sub>xy</sub>/S<sub>xx</sub> = r&middot;s<sub>y</sub>/s<sub>x</sub>        x = a&prime; + b&prime;&middot;y,  b&prime; = S<sub>xy</sub>/S<sub>yy</sub> = r&middot;s<sub>x</sub>/s<sub>y</sub>        b&middot;b&prime; = r&sup2;  &rArr;  r = sign(b)&middot;&radic;(b&middot;b&prime;)</p>
+      <p>Everything runs locally in your browser.</p>
+    </div>
+
+    <div class="nav-tabs">
+      <button class="nav-tab active" onclick="switchTab('ex1','e1t1',this)">1. Theory</button>
+      <button class="nav-tab" onclick="switchTab('ex1','e1t2',this)">2. Calculator</button>
+      <button class="nav-tab" onclick="switchTab('ex1','e1t3',this)">3. Explore r</button>
+      <button class="nav-tab" onclick="switchTab('ex1','e1t4',this)">4. Conclusions</button>
+    </div>
+
+    <!-- E1 T1 -->
+    <div id="e1t1" class="tab-content active">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Correlation</h2>
+          <div class="flow-step">
+            <p>Sample covariance and Pearson correlation of the pairs (x<sub>i</sub>, y<sub>i</sub>):</p>
+            <div class="formula">s<sub>xy</sub> = S<sub>xy</sub>/(n&minus;1),  S<sub>xy</sub> = &Sigma;(x<sub>i</sub> &minus; x&#772;)(y<sub>i</sub> &minus; y&#772;)
+r = S<sub>xy</sub> / &radic;(S<sub>xx</sub>&middot;S<sub>yy</sub>) = s<sub>xy</sub>/(s<sub>x</sub>s<sub>y</sub>),   &minus;1 &le; r &le; 1</div>
+            <p>By Cauchy&ndash;Schwarz |r| &le; 1, with equality iff the points lie exactly on a line. The sign of r is the sign of the covariance. r is symmetric in x and y and unchanged by changes of unit (positive affine maps).</p>
+          </div>
+        </div>
+        <div class="card">
+          <h2>Regression of y on x: finding a and b</h2>
+          <div class="flow-step">
+            <p>Minimise the sum of squared vertical errors <code>Q(a,b) = &Sigma;(y<sub>i</sub> &minus; a &minus; b x<sub>i</sub>)&sup2;</code>. Setting the partial derivatives to zero (normal equations):</p>
+            <div class="formula">&part;Q/&part;a = 0 &rArr; a = y&#772; &minus; b&middot;x&#772;
+&part;Q/&part;b = 0 &rArr; &Sigma;x<sub>i</sub>(y<sub>i</sub> &minus; a &minus; b x<sub>i</sub>) = 0 &rArr; b = S<sub>xy</sub>/S<sub>xx</sub> = r&middot;s<sub>y</sub>/s<sub>x</sub></div>
+            <p>Q is a convex quadratic (Hessian positive definite when S<sub>xx</sub> &gt; 0), so this is the unique minimum. The line passes through the centroid (x&#772;, y&#772;).</p>
+          </div>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h2>The second regression line: x on y</h2>
+          <div class="flow-step">
+            <p>Exchanging the roles (minimise horizontal errors):</p>
+            <div class="formula">x = a&prime; + b&prime;&middot;y,   b&prime; = S<sub>xy</sub>/S<sub>yy</sub> = r&middot;s<sub>x</sub>/s<sub>y</sub>,   a&prime; = x&#772; &minus; b&prime;&middot;y&#772;</div>
+            <p>In the (x, y) plane this line has slope 1/b&prime; = s<sub>y</sub>/(r&middot;s<sub>x</sub>). The two lines coincide iff |r| = 1, because then b = 1/b&prime;. Both pass through (x&#772;, y&#772;).</p>
+          </div>
+        </div>
+        <div class="card">
+          <h2>r is the geometric mean of the slopes</h2>
+          <div class="flow-step">
+            <div class="formula">b&middot;b&prime; = (r s<sub>y</sub>/s<sub>x</sub>)(r s<sub>x</sub>/s<sub>y</sub>) = r&sup2;
+&rArr; |r| = &radic;(b&middot;b&prime;),   and b, b&prime; have the sign of s<sub>xy</sub>, hence of r
+&rArr; r = sign(b)&middot;&radic;(b&middot;b&prime;)</div>
+            <p>Since r&sup2; &le; 1, we get b&middot;b&prime; &le; 1: if |b| is large, b&prime; must be small. Also r&sup2; = R&sup2;, the fraction of the variance of y explained by the line: S<sub>yy</sub> = SSR + SSE with SSR = r&sup2;S<sub>yy</sub>.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- E1 T2 -->
+    <div id="e1t2" class="tab-content">
+      <div class="card">
+        <div class="grid-3">
+          <div><label for="dsSel">Dataset</label>
+            <select id="dsSel" onchange="onDs()">
+              <option value="study">Study hours &rarr; exam score (illustrative, n = 12)</option>
+              <option value="an1">Anscombe I</option><option value="an2">Anscombe II</option>
+              <option value="an3">Anscombe III</option><option value="an4">Anscombe IV</option>
+              <option value="custom">Custom data (paste pairs)</option></select></div>
+          <div><span id="dsNote" class="muted"></span></div>
+        </div>
+        <div id="customBox" style="display:none">
+          <label for="customIn">One pair per line: <code>x,y</code> (lines that are not numbers are ignored)</label>
+          <textarea id="customIn">1,2.1
+2,3.9
+3,6.2
+4,7.8
+5,10.1
+6,12.2</textarea>
+          <button class="btn" onclick="renderCalc()">Compute</button>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="card"><h2>Scatter plot and both regression lines</h2><div class="chart-container"><canvas id="chReg"></canvas></div>
+          <p class="muted">Solid: y on x. Dashed: x on y. Black dot: centroid (x&#772;, y&#772;). The two lines cross at the centroid and open up like scissors as |r| decreases.</p></div>
+        <div class="card"><h2>Results</h2><div class="scroll" id="calcOut"></div></div>
+      </div>
+      <div class="card"><h2>Verification</h2><div id="verifyOut"></div></div>
+    </div>
+
+    <!-- E1 T3 -->
+    <div id="e1t3" class="tab-content">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Synthetic data with chosen correlation &rho;</h2>
+          <p>x ~ N(0,1), y = &rho;x + &radic;(1&minus;&rho;&sup2;)&middot;z, with z ~ N(0,1) independent. Sample size n = 200.</p>
+          <div class="grid-3">
+            <div><label for="rhoSel">True &rho;</label>
+              <select id="rhoSel" onchange="renderRho()"><option>-0.95</option><option>-0.5</option><option>0</option><option>0.3</option><option selected>0.7</option><option>0.95</option></select></div>
+            <div><button class="btn" onclick="renderRho()">Resample</button></div>
+          </div>
+          <div class="chart-container"><canvas id="chRho"></canvas></div>
+          <div id="rhoOut"></div>
+          <p class="muted">For &rho; = 0 the two lines are nearly horizontal (y on x) and nearly vertical (x on y). As |&rho;| &rarr; 1 they merge into a single line.</p>
+        </div>
+        <div class="card">
+          <h2>Anscombe&rsquo;s quartet: same r, different data</h2>
+          <div class="scroll" id="ansTable"></div>
+          <p class="muted">The four datasets have practically the same means, variances, r (about 0.816) and regression line (y = 3 + 0.5x), yet they look completely different (see tab 2): a curve, an outlier, an extreme leverage point. Always plot the data.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- E1 T4 -->
+    <div id="e1t4" class="tab-content">
+      <div class="grid-2">
+        <div class="card"><h2>Correlation vs regression</h2>
+          <ul>
+            <li><strong>Symmetry:</strong> r is symmetric; regression is not. The line of y on x minimises vertical errors, the line of x on y horizontal ones, so they differ unless |r| = 1.</li>
+            <li><strong>Link:</strong> the slope is the correlation rescaled by the ratio of standard deviations, b = r&middot;s<sub>y</sub>/s<sub>x</sub>. In standardised units the slope of y on x is exactly r.</li>
+            <li><strong>Geometric mean:</strong> b&middot;b&prime; = r&sup2;, so r = sign&middot;&radic;(b b&prime;), and b&middot;b&prime; &le; 1.</li>
+            <li><strong>Regression to the mean:</strong> in standard units the predicted y is r times the x value, so |r| &lt; 1 pulls predictions toward the mean.</li>
+            <li><strong>R&sup2; = r&sup2;:</strong> the share of the variance of y explained by the linear fit.</li>
+          </ul></div>
+        <div class="card"><h2>Cautions</h2>
+          <ul>
+            <li>r measures only <strong>linear</strong> association. r near 0 does not mean independence (Exercise 2).</li>
+            <li>r is sensitive to outliers and leverage points (Anscombe).</li>
+            <li>The regression line of y on x is the right one for predicting y from x; do not invert it to predict x from y.</li>
+            <li><strong>Association is not causation</strong>: confounders and reverse causality can produce a high |r|.</li>
+            <li>Extrapolating the line outside the range of x is unsafe.</li>
+          </ul></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== EXERCISE 2 ===================== -->
+  <div id="ex2" class="exercise">
+    <div class="overview-banner">
+      <h2>&#128218; Exercise 2: Independence implies Uncorrelation</h2>
+      <p>The page proves that independent random variables are uncorrelated, checks the identity numerically on exact discrete distributions, and shows with simulations that the <strong>converse is false</strong>: dependent variables can have correlation 0.</p>
+      <p class="formula">X &perp; Y  &rArr;  E[XY] = E[X]E[Y]  &rArr;  Cov(X,Y) = 0  &rArr;  &rho;(X,Y) = 0            (the converse fails)</p>
+      <p>Everything runs locally in your browser.</p>
+    </div>
+
+    <div class="nav-tabs">
+      <button class="nav-tab active" onclick="switchTab('ex2','e2t1',this)">1. Proof</button>
+      <button class="nav-tab" onclick="switchTab('ex2','e2t2',this)">2. Exact Check</button>
+      <button class="nav-tab" onclick="switchTab('ex2','e2t3',this)">3. The Converse Fails</button>
+    </div>
+
+    <!-- E2 T1 -->
+    <div id="e2t1" class="tab-content active">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Definitions</h2>
+          <div class="flow-step">
+            <div class="formula">Cov(X,Y) = E[(X&minus;&mu;<sub>X</sub>)(Y&minus;&mu;<sub>Y</sub>)] = E[XY] &minus; E[X]E[Y]
+&rho;(X,Y) = Cov(X,Y)/(&sigma;<sub>X</sub>&sigma;<sub>Y</sub>)   (needs &sigma;<sub>X</sub>, &sigma;<sub>Y</sub> &gt; 0)
+Independent: P(X&isin;A, Y&isin;B) = P(X&isin;A)P(Y&isin;B) for all events A, B
+Uncorrelated: Cov(X,Y) = 0 (equivalently &rho; = 0)</div>
+            <p>Expansion: E[(X&minus;&mu;<sub>X</sub>)(Y&minus;&mu;<sub>Y</sub>)] = E[XY] &minus; &mu;<sub>Y</sub>E[X] &minus; &mu;<sub>X</sub>E[Y] + &mu;<sub>X</sub>&mu;<sub>Y</sub> = E[XY] &minus; &mu;<sub>X</sub>&mu;<sub>Y</sub>.</p>
+          </div>
+          <h2>Claim</h2>
+          <p>If X and Y are independent with finite second moments, then Cov(X,Y) = 0, hence &rho; = 0 whenever it is defined.</p>
+        </div>
+        <div class="card">
+          <h2>Proof</h2>
+          <div class="flow-step"><h4>Discrete case</h4>
+            <p>Independence means p(x,y) = p<sub>X</sub>(x)p<sub>Y</sub>(y). Then</p>
+            <div class="formula">E[XY] = &Sigma;<sub>x</sub>&Sigma;<sub>y</sub> xy&middot;p(x,y) = &Sigma;<sub>x</sub>&Sigma;<sub>y</sub> x p<sub>X</sub>(x) &middot; y p<sub>Y</sub>(y)
+       = (&Sigma;<sub>x</sub> x p<sub>X</sub>(x))(&Sigma;<sub>y</sub> y p<sub>Y</sub>(y)) = E[X]E[Y]</div>
+            <p>The double sum factorises because the summand is a product of a function of x and a function of y, and the sums converge absolutely.</p></div>
+          <div class="flow-step"><h4>Continuous case</h4>
+            <p>The joint density factorises, f(x,y) = f<sub>X</sub>(x)f<sub>Y</sub>(y). Since E|X| and E|Y| are finite, &int;&int; |xy| f<sub>X</sub>f<sub>Y</sub> = E|X|&middot;E|Y| &lt; &infin;, so Fubini&rsquo;s theorem allows the iterated integral:</p>
+            <div class="formula">E[XY] = &int;&int; xy f<sub>X</sub>(x)f<sub>Y</sub>(y) dx dy = &int; x f<sub>X</sub>(x) dx &middot; &int; y f<sub>Y</sub>(y) dy = E[X]E[Y]</div></div>
+          <div class="flow-step"><h4>General case</h4>
+            <p>Independence says the law of (X,Y) is the product measure P<sub>X</sub>&otimes;P<sub>Y</sub>. Fubini&ndash;Tonelli applied to this product measure gives the same factorisation without assuming a density.</p></div>
+          <div class="flow-step"><h4>Conclusion</h4>
+            <div class="formula">Cov(X,Y) = E[XY] &minus; E[X]E[Y] = E[X]E[Y] &minus; E[X]E[Y] = 0    &rArr;   &rho; = 0</div>
+            <p class="qed">&#8718;</p></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Remarks</h2>
+        <ul>
+          <li>Finite second moments are needed for Cov and &rho; to exist. For independent variables with finite means, E[XY] exists and equals E[X]E[Y] even if the variances are infinite.</li>
+          <li>The proof only used E[XY] = E[X]E[Y], which is the same as <em>uncorrelated</em>. Independence is much stronger: it factorises E[g(X)h(Y)] for <em>all</em> (integrable) functions g, h, not just g(x) = x and h(y) = y.</li>
+          <li>Consequence for sums: for independent variables Var(X+Y) = Var(X) + Var(Y), which is the reason for the &radic;n scale in the LLN and CLT.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- E2 T2 -->
+    <div id="e2t2" class="tab-content">
+      <div class="card">
+        <div class="grid-3">
+          <div><label for="pmfSel">Exact discrete distribution</label>
+            <select id="pmfSel" onchange="renderPmf()">
+              <option value="ind">Independent: X in {&minus;1,0,2}, Y in {1,2,3}</option>
+              <option value="sq">Dependent: X uniform on {&minus;2..2}, Y = X&sup2;</option></select></div>
+        </div>
+        <div class="grid-2"><div class="scroll" id="pmfJoint"></div><div class="scroll" id="pmfStats"></div></div>
+        <div id="pmfVerdict"></div>
+      </div>
+    </div>
+
+    <!-- E2 T3 -->
+    <div id="e2t3" class="tab-content">
+      <div class="card">
+        <h2>Uncorrelated does not mean independent</h2>
+        <p>Counterexample: X symmetric around 0 and Y = X&sup2;. Then Cov(X,X&sup2;) = E[X&sup3;] &minus; E[X]E[X&sup2;] = 0 &minus; 0 = 0 by symmetry, but Y is a deterministic function of X.</p>
+        <div class="grid-3">
+          <div><label for="simSel">Pair (X, Y)</label>
+            <select id="simSel" onchange="renderSim()">
+              <option value="ind">Independent: X, Y ~ U(&minus;1,1)</option>
+              <option value="sq">Y = X&sup2;, X ~ U(&minus;1,1)</option>
+              <option value="circ">Circle: (cos &theta;, sin &theta;)</option>
+              <option value="abs">Y = |X|, X ~ N(0,1)</option>
+              <option value="sgn">Y = S&middot;X, S = &plusmn;1 independent, X ~ N(0,1)</option>
+              <option value="gauss">Independent normals N(0,1)</option></select></div>
+          <div><label for="nSim">Sample size n</label>
+            <select id="nSim" onchange="renderSim()"><option>200</option><option selected>1000</option><option>5000</option></select></div>
+          <div><button class="btn" onclick="renderSim()">Resample</button></div>
+        </div>
+        <div class="grid-2">
+          <div><div class="chart-container"><canvas id="chSim"></canvas></div></div>
+          <div id="simOut"></div>
+        </div>
+        <p class="muted">Dependence is measured with a &chi;&sup2; test of independence on a 5&times;5 grid with quantile bins (df = 16, critical value 26.30 at 5%), and Cram&eacute;r&rsquo;s V = &radic;(&chi;&sup2;/(4n)). In every example r is close to 0 within sampling noise (about 1/&radic;n), but V is large exactly when the variables are dependent.</p>
+      </div>
+      <div class="card"><h2>When does the converse hold?</h2>
+        <ul>
+          <li><strong>Jointly normal (X, Y):</strong> uncorrelated &hArr; independent, because the bivariate normal density factorises iff &rho; = 0. Note that two normal <em>marginals</em> are not enough: in the &ldquo;Y = S&middot;X&rdquo; example both X and Y are N(0,1) and uncorrelated, yet dependent, because the pair is not jointly normal.</li>
+          <li><strong>Two Bernoulli variables:</strong> for indicator variables, Cov = 0 does imply independence.</li>
+          <li>In general, independence &hArr; Cov(g(X), h(Y)) = 0 for all bounded measurable g, h. Correlation tests only g, h = identity, which is why it detects only linear dependence.</li>
+        </ul></div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ================= Shared helpers ================= */
+const val = id => document.getElementById(id).value;
+const f4 = x => isFinite(x) ? (Math.abs(x) < 1e-3 && x !== 0 ? x.toExponential(2) : x.toFixed(4)) : 'n/a';
+const tbl = (head, rows) => '<table><thead><tr>' + head.map(h => `<th>${h}</th>`).join('') + '</tr></thead><tbody>' +
+  rows.map(r => '<tr>' + r.map(c => `<td>${c}</td>`).join('') + '</tr>').join('') + '</tbody></table>';
+const charts = {};
+function mk(id, cfg) { if (charts[id]) charts[id].destroy(); charts[id] = new Chart(document.getElementById(id), cfg); }
+const baseOpt = { responsive: true, maintainAspectRatio: false, animation: false };
+let spare = null;
+function randn() {
+  if (spare !== null) { const s = spare; spare = null; return s; }
+  const u = 1 - Math.random(), v = Math.random(), r = Math.sqrt(-2 * Math.log(u));
+  spare = r * Math.sin(2 * Math.PI * v); return r * Math.cos(2 * Math.PI * v);
+}
+
+/* ================= Regression statistics ================= */
+function stats(xs, ys) {
+  const n = xs.length; let mx = 0, my = 0;
+  for (let i = 0; i < n; i++) { mx += xs[i]; my += ys[i]; } mx /= n; my /= n;
+  let sxx = 0, syy = 0, sxy = 0;
+  for (let i = 0; i < n; i++) { const dx = xs[i] - mx, dy = ys[i] - my; sxx += dx * dx; syy += dy * dy; sxy += dx * dy; }
+  const b = sxy / sxx, a = my - b * mx, b2 = sxy / syy, a2 = mx - b2 * my;
+  return { n, mx, my, sxx, syy, sxy, sx: Math.sqrt(sxx / (n - 1)), sy: Math.sqrt(syy / (n - 1)), cov: sxy / (n - 1),
+    r: sxy / Math.sqrt(sxx * syy), a, b, a2, b2 };
+}
+function plotXY(id, xs, ys, st) {
+  const xmin = Math.min(...xs), xmax = Math.max(...xs), ymin = Math.min(...ys), ymax = Math.max(...ys);
+  const px = (xmax - xmin) * 0.08 || 1, py = (ymax - ymin) * 0.08 || 1;
+  const X0 = xmin - px, X1 = xmax + px, Y0 = ymin - py, Y1 = ymax + py;
+  mk(id, { type: 'scatter', data: { datasets: [
+    { label: 'data', data: xs.map((x, i) => ({ x, y: ys[i] })), backgroundColor: 'rgba(67,56,202,.7)', pointRadius: 3.5 },
+    { label: `y on x: y = ${st.a.toFixed(3)} + ${st.b.toFixed(3)}x`, type: 'line', showLine: true, borderColor: '#4338ca', borderWidth: 2, pointRadius: 0,
+      data: [{ x: X0, y: st.a + st.b * X0 }, { x: X1, y: st.a + st.b * X1 }] },
+    { label: `x on y: x = ${st.a2.toFixed(3)} + ${st.b2.toFixed(3)}y`, type: 'line', showLine: true, borderColor: '#d97706', borderDash: [7, 5], borderWidth: 2, pointRadius: 0,
+      data: [{ x: st.a2 + st.b2 * Y0, y: Y0 }, { x: st.a2 + st.b2 * Y1, y: Y1 }] },
+    { label: 'centroid', data: [{ x: st.mx, y: st.my }], backgroundColor: '#111', pointRadius: 6 }] },
+    options: { ...baseOpt, scales: { x: { min: X0, max: X1, title: { display: true, text: 'x' } }, y: { min: Y0, max: Y1, title: { display: true, text: 'y' } } } } });
+}
+
+/* ================= EXERCISE 1 ================= */
+const AX = [10, 8, 13, 9, 11, 14, 6, 4, 12, 7, 5];
+const AN = {
+  an1: { x: AX, y: [8.04, 6.95, 7.58, 8.81, 8.33, 9.96, 7.24, 4.26, 10.84, 4.82, 5.68] },
+  an2: { x: AX, y: [9.14, 8.14, 8.74, 8.77, 9.26, 8.10, 6.13, 3.10, 9.13, 7.26, 4.74] },
+  an3: { x: AX, y: [7.46, 6.77, 12.74, 7.11, 7.81, 8.84, 6.08, 5.39, 8.15, 6.42, 5.73] },
+  an4: { x: [8, 8, 8, 8, 8, 8, 8, 19, 8, 8, 8], y: [6.58, 5.76, 7.71, 8.84, 8.47, 7.04, 5.25, 12.50, 5.56, 7.91, 6.89] }
+};
+const STUDY = { x: [1, 2, 2.5, 3, 4, 4.5, 5, 6, 6.5, 7, 8, 9], y: [48, 55, 52, 60, 63, 70, 66, 74, 79, 77, 85, 90] };
+function getData() {
+  const k = val('dsSel');
+  if (k === 'study') return STUDY;
+  if (k === 'custom') {
+    const x = [], y = [];
+    document.getElementById('customIn').value.split(/\r?\n/).forEach(l => {
+      const p = l.split(/[,;\t ]+/).map(Number);
+      if (p.length >= 2 && isFinite(p[0]) && isFinite(p[1]) && l.trim() !== '') { x.push(p[0]); y.push(p[1]); }
+    });
+    return { x, y };
+  }
+  return AN[k];
+}
+function onDs() {
+  const k = val('dsSel');
+  document.getElementById('customBox').style.display = k === 'custom' ? 'block' : 'none';
+  document.getElementById('dsNote').textContent = k === 'study' ? 'Invented illustrative data (hours of study, exam score).'
+    : k === 'custom' ? 'Paste at least 3 pairs with non-constant x and y.' : 'Anscombe (1973), values entered by hand: verify before citing.';
+  renderCalc();
+}
+function renderCalc() {
+  const d = getData(), out = document.getElementById('calcOut'), ver = document.getElementById('verifyOut');
+  if (d.x.length < 3) { out.innerHTML = '<p class="bad">Need at least 3 pairs.</p>'; ver.innerHTML = ''; return; }
+  const s = stats(d.x, d.y);
+  if (!(s.sxx > 0 && s.syy > 0)) { out.innerHTML = '<p class="bad">x and y must both be non-constant.</p>'; ver.innerHTML = ''; return; }
+  out.innerHTML = tbl(['Quantity', 'Value'], [
+    ['n', s.n], ['x&#772;, y&#772;', `${f4(s.mx)}, ${f4(s.my)}`], ['s<sub>x</sub>, s<sub>y</sub>', `${f4(s.sx)}, ${f4(s.sy)}`],
+    ['S<sub>xx</sub>, S<sub>yy</sub>, S<sub>xy</sub>', `${f4(s.sxx)}, ${f4(s.syy)}, ${f4(s.sxy)}`],
+    ['Covariance s<sub>xy</sub>', f4(s.cov)], ['<strong>Correlation r</strong>', `<strong>${f4(s.r)}</strong>`], ['R&sup2; = r&sup2;', f4(s.r * s.r)],
+    ['<strong>Line y on x</strong>: b = S<sub>xy</sub>/S<sub>xx</sub>, a = y&#772; &minus; bx&#772;', `<strong>b = ${f4(s.b)}, a = ${f4(s.a)}</strong>`],
+    ['<strong>Line x on y</strong>: b&prime; = S<sub>xy</sub>/S<sub>yy</sub>, a&prime; = x&#772; &minus; b&prime;y&#772;', `<strong>b&prime; = ${f4(s.b2)}, a&prime; = ${f4(s.a2)}</strong>`],
+    ['Slope of line x on y in the (x,y) plane (1/b&prime;)', f4(1 / s.b2)]]);
+  const prod = s.b * s.b2, gm = Math.sign(s.b) * Math.sqrt(prod), tol = 1e-9;
+  const ok1 = Math.abs(prod - s.r * s.r) < tol, ok2 = Math.abs(gm - s.r) < tol;
+  const ok3 = Math.abs(s.b - s.r * s.sy / s.sx) < tol && Math.abs(s.b2 - s.r * s.sx / s.sy) < tol;
+  const mark = ok => ok ? '<span class="ok">&#10004;</span>' : '<span class="bad">&#10008;</span>';
+  ver.innerHTML = tbl(['Check', 'Left', 'Right', 'Result'], [
+    ['b &middot; b&prime; = r&sup2;', prod.toFixed(10), (s.r * s.r).toFixed(10), mark(ok1)],
+    ['sign(b)&middot;&radic;(b&middot;b&prime;) = r', gm.toFixed(10), s.r.toFixed(10), mark(ok2)],
+    ['b = r s<sub>y</sub>/s<sub>x</sub> and b&prime; = r s<sub>x</sub>/s<sub>y</sub>', `${s.b.toFixed(8)} ; ${s.b2.toFixed(8)}`, `${(s.r * s.sy / s.sx).toFixed(8)} ; ${(s.r * s.sx / s.sy).toFixed(8)}`, mark(ok3)],
+    ['Same sign of b, b&prime; and r', `sign b = ${Math.sign(s.b)}, sign b&prime; = ${Math.sign(s.b2)}`, `sign r = ${Math.sign(s.r)}`, mark(Math.sign(s.b) === Math.sign(s.r) && Math.sign(s.b2) === Math.sign(s.r))]]) +
+    `<div class="verdict">r = ${f4(s.r)} is the geometric mean of the two regression coefficients b = ${f4(s.b)} and b&prime; = ${f4(s.b2)}, with their common sign. ${Math.abs(s.r) > 0.999 ? 'Here the points are almost exactly on a line, so the two regression lines nearly coincide.' : 'Since |r| &lt; 1 the two lines are distinct.'}</div>`;
+  plotXY('chReg', d.x, d.y, s);
+}
+function renderRho() {
+  const rho = +val('rhoSel'), n = 200, xs = [], ys = [], c = Math.sqrt(1 - rho * rho);
+  for (let i = 0; i < n; i++) { const x = randn(); xs.push(x); ys.push(rho * x + c * randn()); }
+  const s = stats(xs, ys);
+  plotXY('chRho', xs, ys, s);
+  document.getElementById('rhoOut').innerHTML = tbl(['True &rho;', 'r', 'b (y on x)', 'b&prime; (x on y)', 'b&middot;b&prime;', 'r&sup2;'],
+    [[rho, f4(s.r), f4(s.b), f4(s.b2), f4(s.b * s.b2), f4(s.r * s.r)]]);
+}
+function renderAns() {
+  const rows = ['an1', 'an2', 'an3', 'an4'].map((k, i) => {
+    const s = stats(AN[k].x, AN[k].y);
+    return [['I', 'II', 'III', 'IV'][i], f4(s.mx), f4(s.my), f4(s.sy), f4(s.r), `${f4(s.a)} + ${f4(s.b)}x`, f4(s.b2)];
+  });
+  document.getElementById('ansTable').innerHTML = tbl(['Set', 'x&#772;', 'y&#772;', 's<sub>y</sub>', 'r', 'Line y on x', 'b&prime;'], rows);
+}
+
+/* ================= EXERCISE 2: exact discrete check ================= */
+function exactPmf(kind) {
+  if (kind === 'ind') {
+    const xv = [-1, 0, 2], px = [0.2, 0.5, 0.3], yv = [1, 2, 3], py = [0.3, 0.3, 0.4];
+    return { xv, yv, J: px.map(a => py.map(b => a * b)) };
+  }
+  const xv = [-2, -1, 0, 1, 2], yv = [0, 1, 4], J = xv.map(() => [0, 0, 0]);
+  xv.forEach((x, i) => { J[i][yv.indexOf(x * x)] = 0.2; });
+  return { xv, yv, J };
+}
+function renderPmf() {
+  const { xv, yv, J } = exactPmf(val('pmfSel'));
+  const px = J.map(r => r.reduce((a, b) => a + b, 0)), py = yv.map((_, j) => J.reduce((a, r) => a + r[j], 0));
+  let ex = 0, ey = 0, exy = 0, fac = true;
+  xv.forEach((x, i) => { ex += x * px[i]; });
+  yv.forEach((y, j) => { ey += y * py[j]; });
+  xv.forEach((x, i) => yv.forEach((y, j) => { exy += x * y * J[i][j]; if (Math.abs(J[i][j] - px[i] * py[j]) > 1e-12) fac = false; }));
+  const cov = exy - ex * ey, r = (n => n)(0);
+  document.getElementById('pmfJoint').innerHTML = `<h3>Joint pmf p(x,y) and marginals</h3>` +
+    tbl(['x \\ y'].concat(yv.map(String), ['p<sub>X</sub>(x)']),
+      xv.map((x, i) => [`<strong>${x}</strong>`].concat(J[i].map((v, j) => `<span class="${Math.abs(v - px[i] * py[j]) > 1e-12 ? 'bad' : ''}">${v.toFixed(3)}</span>`), [px[i].toFixed(3)])
+      ).concat([['<strong>p<sub>Y</sub>(y)</strong>'].concat(py.map(v => v.toFixed(3)), ['1'])])) +
+    '<p class="muted">Red cells: p(x,y) &ne; p<sub>X</sub>(x)p<sub>Y</sub>(y).</p>';
+  document.getElementById('pmfStats').innerHTML = `<h3>Moments</h3>` + tbl(['Quantity', 'Value'], [
+    ['E[X]', ex.toFixed(6)], ['E[Y]', ey.toFixed(6)], ['E[X]&middot;E[Y]', (ex * ey).toFixed(6)], ['E[XY] = &Sigma;&Sigma; xy p(x,y)', exy.toFixed(6)],
+    ['<strong>Cov(X,Y) = E[XY] &minus; E[X]E[Y]</strong>', `<strong>${Math.abs(cov) < 1e-12 ? '0' : cov.toFixed(6)}</strong>`],
+    ['Does p(x,y) = p<sub>X</sub>(x)p<sub>Y</sub>(y) hold in every cell?', fac ? '<span class="ok">yes (independent)</span>' : '<span class="bad">no (dependent)</span>']]);
+  document.getElementById('pmfVerdict').innerHTML = fac
+    ? `<div class="verdict"><strong>Independent &rArr; Cov = 0:</strong> the double sum factorises exactly as in the proof, E[XY] = E[X]E[Y] = ${exy.toFixed(4)}.</div>`
+    : `<div class="verdict"><strong>Cov = 0 but dependent:</strong> E[XY] = E[X]E[Y] = 0, so X and Y are uncorrelated, yet Y = X&sup2; is determined by X (for example P(Y=0 | X=0) = 1 while P(Y=0) = 0.2). The converse of the theorem is false.</div>`;
+}
+
+/* ================= EXERCISE 2: simulations ================= */
+function gen(kind) {
+  switch (kind) {
+    case 'ind': return [2 * Math.random() - 1, 2 * Math.random() - 1];
+    case 'sq': { const x = 2 * Math.random() - 1; return [x, x * x]; }
+    case 'circ': { const t = 2 * Math.PI * Math.random(); return [Math.cos(t), Math.sin(t)]; }
+    case 'abs': { const x = randn(); return [x, Math.abs(x)]; }
+    case 'sgn': { const x = randn(); return [x, (Math.random() < 0.5 ? -1 : 1) * x]; }
+    default: return [randn(), randn()];
+  }
+}
+function rankBins(a, K) {
+  const n = a.length, idx = Array.from({ length: n }, (_, i) => i).sort((i, j) => a[i] - a[j]), out = new Int32Array(n);
+  idx.forEach((i, rk) => { out[i] = Math.min(K - 1, Math.floor(rk * K / n)); }); return out;
+}
+function renderSim() {
+  const kind = val('simSel'), n = +val('nSim'), xs = [], ys = [];
+  for (let i = 0; i < n; i++) { const [x, y] = gen(kind); xs.push(x); ys.push(y); }
+  const s = stats(xs, ys), K = 5, bx = rankBins(xs, K), by = rankBins(ys, K), O = Array.from({ length: K }, () => new Array(K).fill(0));
+  for (let i = 0; i < n; i++) O[bx[i]][by[i]]++;
+  const R = O.map(r => r.reduce((a, b) => a + b, 0)), C = O[0].map((_, j) => O.reduce((a, r) => a + r[j], 0));
+  let chi = 0; for (let i = 0; i < K; i++) for (let j = 0; j < K; j++) { const e = R[i] * C[j] / n; if (e > 0) chi += (O[i][j] - e) ** 2 / e; }
+  const V = Math.sqrt(chi / (n * (K - 1))), crit = 26.296, dep = chi > crit, noise = 1 / Math.sqrt(n);
+  const pts = xs.slice(0, 1500).map((x, i) => ({ x, y: ys[i] }));
+  mk('chSim', { type: 'scatter', data: { datasets: [{ label: '(X, Y)', data: pts, backgroundColor: 'rgba(67,56,202,.55)', pointRadius: 2.5 }] },
+    options: { ...baseOpt, plugins: { legend: { display: false } }, scales: { x: { title: { display: true, text: 'X' } }, y: { title: { display: true, text: 'Y' } } } } });
+  document.getElementById('simOut').innerHTML = tbl(['Quantity', 'Value'], [
+    ['Sample correlation r', `<strong>${f4(s.r)}</strong> (sampling noise &asymp; &plusmn;${noise.toFixed(3)})`],
+    ['Is |r| within 2/&radic;n of 0?', Math.abs(s.r) < 2 * noise ? '<span class="ok">yes: uncorrelated</span>' : '<span class="bad">no: correlated</span>'],
+    ['&chi;&sup2; on 5&times;5 grid (df = 16)', `${chi.toFixed(1)} (critical 26.30)`],
+    ['Cram&eacute;r&rsquo;s V', f4(V)],
+    ['Test of independence', dep ? '<span class="bad">rejected: dependent</span>' : '<span class="ok">not rejected</span>']]) +
+    `<div class="verdict">${Math.abs(s.r) < 2 * noise && dep ? '<strong>Uncorrelated but dependent:</strong> r is about 0 while the independence test rejects, so zero correlation does not imply independence.'
+      : !dep && Math.abs(s.r) < 2 * noise ? '<strong>Independent case:</strong> r is about 0 and no dependence is detected, as the theorem predicts.' : 'Correlated: r is not compatible with 0.'}</div>`;
+}
+
+/* ================= Navigation & init ================= */
+function resizeCharts() { Object.values(charts).forEach(c => c.resize()); }
+function showEx(id, btn) {
+  document.querySelectorAll('.exercise').forEach(e => e.classList.remove('active'));
+  document.querySelectorAll('.ex-btn').forEach(e => e.classList.remove('active'));
+  document.getElementById(id).classList.add('active'); btn.classList.add('active'); resizeCharts();
+}
+function switchTab(ex, id, btn) {
+  const root = document.getElementById(ex);
+  root.querySelectorAll('.tab-content').forEach(e => e.classList.remove('active'));
+  root.querySelectorAll('.nav-tab').forEach(e => e.classList.remove('active'));
+  document.getElementById(id).classList.add('active'); btn.classList.add('active'); resizeCharts();
+}
+window.onload = () => { onDs(); renderRho(); renderAns(); renderPmf(); renderSim(); };
+</script>
+</body>
+</html>
