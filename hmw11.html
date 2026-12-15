@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HMWK 11: GBM &amp; Ornstein&ndash;Uhlenbeck, Multinomial&ndash;Poisson Limit, Markov &amp; Chebyshev</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg:#ffffff; --card-bg:#f9fdf2; --card-alt:#eef8dc; --border:#cfe3a6;
+      --primary:#4d7c0f; --primary-hover:#3f6212; --accent:#65a30d; --accent-light:#ecfccb;
+      --text:#14210a; --text-muted:#55683a; --ok:#15803d; --bad:#dc2626; --mid:#b45309;
+    }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+      background:var(--bg); color:var(--text); line-height:1.6; padding:24px; }
+    .container { max-width:1240px; margin:0 auto; }
+    header { text-align:center; margin-bottom:24px; }
+    header h1 { font-size:2.1rem; color:var(--primary); margin-bottom:8px; }
+    header p { color:var(--text-muted); font-size:1.05rem; }
+    .ex-switch { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-bottom:28px; }
+    .ex-btn { text-align:left; padding:16px 20px; border-radius:12px; border:2px solid var(--border);
+      background:var(--card-bg); cursor:pointer; color:var(--text); transition:all .2s; }
+    .ex-btn:hover { border-color:var(--accent); }
+    .ex-btn .ex-num { display:block; font-size:.78rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--accent); }
+    .ex-btn .ex-title { display:block; font-size:1.08rem; font-weight:700; color:var(--primary); }
+    .ex-btn .ex-sub { display:block; font-size:.84rem; color:var(--text-muted); margin-top:2px; }
+    .ex-btn.active { background:linear-gradient(135deg,var(--card-bg),var(--accent-light));
+      border-color:var(--primary); box-shadow:0 3px 10px rgba(77,124,15,.18); }
+    .exercise { display:none; } .exercise.active { display:block; }
+    .overview-banner { background:linear-gradient(135deg,var(--card-bg),var(--accent-light));
+      border:1px solid var(--border); border-left:5px solid var(--primary); border-radius:10px; padding:22px 26px; margin-bottom:24px; }
+    .overview-banner h2 { font-size:1.25rem; color:var(--primary); margin-bottom:10px; }
+    .overview-banner p { font-size:.95rem; margin-bottom:10px; }
+    .overview-banner p:last-child { margin-bottom:0; }
+    .formula { font-family:ui-monospace,Menlo,Consolas,monospace; background:#fff; padding:10px 12px;
+      border-radius:6px; color:var(--primary); border:1px solid var(--border); font-size:.88rem; margin:8px 0; overflow-x:auto; white-space:pre-wrap; }
+    .nav-tabs { display:flex; gap:10px; margin-bottom:24px; border-bottom:2px solid var(--border); flex-wrap:nowrap; overflow-x:auto; }
+    .nav-tab { padding:10px 16px; background:transparent; border:none; color:var(--text-muted); cursor:pointer;
+      font-size:.92rem; font-weight:600; border-bottom:3px solid transparent; white-space:nowrap; flex-shrink:0; }
+    .nav-tab:hover { color:var(--primary); }
+    .nav-tab.active { color:var(--primary); border-bottom-color:var(--primary); }
+    .tab-content { display:none; } .tab-content.active { display:block; }
+    .grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+    .grid-3 { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; align-items:end; }
+    .grid-5 { display:grid; grid-template-columns:repeat(5,1fr); gap:12px; align-items:end; }
+    @media (max-width:950px) { .grid-2,.grid-3,.grid-5,.ex-switch { grid-template-columns:1fr; } }
+    .card { background:var(--card-bg); border:1px solid var(--border); border-radius:10px; padding:22px; margin-bottom:20px; box-shadow:0 2px 8px rgba(0,0,0,.04); }
+    .card h2 { font-size:1.25rem; color:var(--primary); margin-bottom:12px; }
+    .card h3 { font-size:1.05rem; margin:10px 0 6px; }
+    .card p, .card li { font-size:.92rem; margin-bottom:8px; }
+    .card ul, .card ol { margin-left:20px; }
+    .flow-step { background:var(--card-alt); border-left:4px solid var(--primary); padding:14px; margin-bottom:14px; border-radius:6px; }
+    .flow-step h4 { color:var(--primary); margin-bottom:6px; font-size:1rem; }
+    .flow-step p { margin-bottom:6px; }
+    label { display:block; font-weight:500; font-size:.9rem; margin-bottom:6px; }
+    select { width:100%; padding:10px; border-radius:6px; border:1px solid var(--border);
+      background:#fff; color:var(--text); font-size:.95rem; margin-bottom:12px; }
+    .btn { padding:10px 16px; border-radius:6px; font-weight:600; cursor:pointer; border:none; background:var(--primary); color:#fff; margin:0 6px 12px 0; }
+    .btn:hover { background:var(--primary-hover); }
+    table { width:100%; border-collapse:collapse; margin-top:10px; font-size:.84rem; }
+    th, td { padding:7px 9px; border:1px solid var(--border); text-align:left; vertical-align:top; }
+    th { background:var(--accent-light); color:var(--primary); }
+    tr:nth-child(even) td { background-color:rgba(238,248,220,.6); }
+    .scroll { overflow-x:auto; }
+    code { font-family:ui-monospace,Menlo,Consolas,monospace; background:var(--accent-light); padding:2px 6px; border-radius:4px;
+      font-size:.84rem; color:var(--primary); border:1px solid #c3dc8a; }
+    .chart-container { position:relative; height:320px; width:100%; margin-top:10px; }
+    .muted { color:var(--text-muted); font-size:.85rem; }
+    .ok { color:var(--ok); font-weight:600; } .bad { color:var(--bad); font-weight:600; } .mid { color:var(--mid); font-weight:600; }
+    .verdict { padding:14px 16px; border-radius:8px; font-size:.95rem; margin-top:12px; border:1px solid var(--border); background:#fff; }
+    .qed { text-align:right; font-weight:700; color:var(--primary); }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>Stochastic Processes, Limit Theorems &amp; Tail Bounds</h1>
+    <p>GBM and mean-reverting processes, the Poisson limit of the multinomial law, and Markov&rsquo;s and Chebyshev&rsquo;s inequalities</p>
+  </header>
+
+  <div class="ex-switch">
+    <button class="ex-btn active" onclick="showEx('ex1',this)">
+      <span class="ex-num">Exercise 1</span>
+      <span class="ex-title">GBM &amp; Ornstein&ndash;Uhlenbeck</span>
+      <span class="ex-sub">Simulation and comparison of trajectories</span></button>
+    <button class="ex-btn" onclick="showEx('ex2',this)">
+      <span class="ex-num">Exercise 2</span>
+      <span class="ex-title">Multinomial &rarr; Poisson</span>
+      <span class="ex-sub">Proof of the limit with &lambda; fixed, numerical check</span></button>
+    <button class="ex-btn" onclick="showEx('ex3',this)">
+      <span class="ex-num">Exercise 3</span>
+      <span class="ex-title">Markov &amp; Chebyshev</span>
+      <span class="ex-sub">Proofs, continuous case, tightness</span></button>
+  </div>
+
+  <!-- ===================== EXERCISE 1 ===================== -->
+  <div id="ex1" class="exercise active">
+    <div class="overview-banner">
+      <h2>&#128218; Exercise 1: Geometric Brownian Motion and Mean-Reverting (Ornstein&ndash;Uhlenbeck) Processes</h2>
+      <p>The random-walk simulation of the previous homework is extended to two continuous-time processes driven by the same kind of noise: a <strong>geometric Brownian motion</strong> (multiplicative, drifting, log-normal) and an <strong>Ornstein&ndash;Uhlenbeck process</strong> (additive, pulled back to a long-run mean). Their trajectories, moments and distributions are compared.</p>
+      <p class="formula">GBM: dS = &mu;S dt + &sigma;S dW      OU: dX = &theta;(m &minus; X) dt + &sigma;<sub>o</sub> dW</p>
+      <p>Everything runs locally in your browser.</p>
+    </div>
+
+    <div class="nav-tabs">
+      <button class="nav-tab active" onclick="switchTab('ex1','e1t1',this)">1. Models &amp; Theory</button>
+      <button class="nav-tab" onclick="switchTab('ex1','e1t2',this)">2. Simulation</button>
+      <button class="nav-tab" onclick="switchTab('ex1','e1t3',this)">3. Comparison</button>
+    </div>
+
+    <div id="e1t1" class="tab-content active">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Geometric Brownian motion</h2>
+          <div class="flow-step">
+            <div class="formula">dS = &mu;S dt + &sigma;S dW,   S(0) = S<sub>0</sub> &gt; 0</div>
+            <p>By Itô&rsquo;s formula applied to ln S: d(ln S) = (&mu; &minus; &sigma;&sup2;/2) dt + &sigma; dW, hence the exact solution</p>
+            <div class="formula">S<sub>t</sub> = S<sub>0</sub> exp((&mu; &minus; &sigma;&sup2;/2)t + &sigma;W<sub>t</sub>),   ln S<sub>t</sub> ~ N(ln S<sub>0</sub> + (&mu;&minus;&sigma;&sup2;/2)t, &sigma;&sup2;t)</div>
+            <p>Using E[e<sup>&sigma;W<sub>t</sub></sup>] = e<sup>&sigma;&sup2;t/2</sup>: <code>E[S<sub>t</sub>] = S<sub>0</sub>e<sup>&mu;t</sup></code>, <code>Var(S<sub>t</sub>) = S<sub>0</sub>&sup2;e<sup>2&mu;t</sup>(e<sup>&sigma;&sup2;t</sup> &minus; 1)</code>. The median is S<sub>0</sub>e<sup>(&mu;&minus;&sigma;&sup2;/2)t</sup>, below the mean.
+            The process stays positive, its variance grows exponentially, and increments are multiplicative: relative changes are i.i.d. If &mu; &lt; &sigma;&sup2;/2, S<sub>t</sub> &rarr; 0 almost surely although its mean grows.</p>
+          </div>
+        </div>
+        <div class="card">
+          <h2>Ornstein&ndash;Uhlenbeck process</h2>
+          <div class="flow-step">
+            <div class="formula">dX = &theta;(m &minus; X) dt + &sigma;<sub>o</sub> dW,   X(0) = x<sub>0</sub>,   &theta; &gt; 0</div>
+            <p>Solving with the integrating factor e<sup>&theta;t</sup>:</p>
+            <div class="formula">X<sub>t</sub> = m + (x<sub>0</sub> &minus; m)e<sup>&minus;&theta;t</sup> + &sigma;<sub>o</sub>&int;<sub>0</sub><sup>t</sup> e<sup>&minus;&theta;(t&minus;s)</sup> dW<sub>s</sub></div>
+            <p>The stochastic integral is Gaussian with variance &sigma;<sub>o</sub>&sup2;&int;e<sup>&minus;2&theta;(t&minus;s)</sup>ds (Itô isometry), so X<sub>t</sub> is normal with</p>
+            <div class="formula">E[X<sub>t</sub>] = m + (x<sub>0</sub> &minus; m)e<sup>&minus;&theta;t</sup>,   Var(X<sub>t</sub>) = (&sigma;<sub>o</sub>&sup2;/2&theta;)(1 &minus; e<sup>&minus;2&theta;t</sup>)</div>
+            <p>As t &rarr; &infin; the law converges to the stationary N(m, &sigma;<sub>o</sub>&sup2;/2&theta;). The half-life of a deviation is ln 2/&theta;. The process can be negative.</p>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Simulation schemes</h2>
+        <ul>
+          <li><strong>Exact (transition density):</strong> S<sub>t+&Delta;</sub> = S<sub>t</sub> exp((&mu;&minus;&sigma;&sup2;/2)&Delta; + &sigma;&radic;&Delta;Z), X<sub>t+&Delta;</sub> = m + (X<sub>t</sub> &minus; m)e<sup>&minus;&theta;&Delta;</sup> + &sigma;<sub>o</sub>&radic;((1&minus;e<sup>&minus;2&theta;&Delta;</sup>)/2&theta;)Z, with Z of mean 0 and variance 1. No discretisation error when Z is Gaussian.</li>
+          <li><strong>Euler&ndash;Maruyama:</strong> S &larr; S + &mu;S&Delta; + &sigma;S&radic;&Delta;Z, X &larr; X + &theta;(m &minus; X)&Delta; + &sigma;<sub>o</sub>&radic;&Delta;Z. First-order accurate; the GBM version can produce negative values for large steps.</li>
+          <li><strong>Noise:</strong> Gaussian Z, or Rademacher Z = &plusmn;1 (a scaled random walk, as in the earlier simulations). By Donsker&rsquo;s theorem the scaled walk converges to Brownian motion, so for small steps the results are close to the Gaussian case.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div id="e1t2" class="tab-content">
+      <div class="card">
+        <div class="grid-5">
+          <div><label for="mu">GBM drift &mu;</label><select id="mu"><option>0.02</option><option selected>0.08</option><option>0.2</option></select></div>
+          <div><label for="sg">GBM volatility &sigma;</label><select id="sg"><option>0.1</option><option selected>0.25</option><option>0.5</option></select></div>
+          <div><label for="th">OU speed &theta;</label><select id="th"><option>0.5</option><option selected>2</option><option>5</option></select></div>
+          <div><label for="so">OU volatility &sigma;<sub>o</sub></label><select id="so"><option>5</option><option selected>15</option><option>30</option></select></div>
+          <div><label for="Tsel">Horizon T</label><select id="Tsel"><option>1</option><option selected>2</option><option>5</option></select></div>
+        </div>
+        <div class="grid-5">
+          <div><label for="x0">OU start x<sub>0</sub> (m = 100, S<sub>0</sub> = 100)</label><select id="x0"><option>100</option><option selected>140</option><option>60</option></select></div>
+          <div><label for="scheme">Scheme</label><select id="scheme"><option value="exact" selected>Exact</option><option value="euler">Euler&ndash;Maruyama</option></select></div>
+          <div><label for="noise">Noise</label><select id="noise"><option value="gauss" selected>Gaussian</option><option value="rad">Rademacher &plusmn;1</option></select></div>
+          <div><button class="btn" onclick="runE1()">Simulate</button></div>
+          <div><span id="st1" class="muted"></span></div>
+        </div>
+        <p class="muted">2000 paths per process, 250 steps. Each process uses its own independent noise.</p>
+      </div>
+      <div class="grid-2">
+        <div class="card"><h3>GBM: 8 paths, mean, 90% band</h3><div class="chart-container"><canvas id="chG"></canvas></div>
+          <p class="muted">Black: theoretical mean S<sub>0</sub>e<sup>&mu;t</sup>. Orange dashed: empirical mean. Grey dashed: theoretical 5% and 95% quantiles (log-normal, so the band is asymmetric).</p></div>
+        <div class="card"><h3>OU: 8 paths, mean, 90% band</h3><div class="chart-container"><canvas id="chO"></canvas></div>
+          <p class="muted">Black: theoretical mean m + (x<sub>0</sub> &minus; m)e<sup>&minus;&theta;t</sup>. Grey: mean &plusmn; 1.645 s.d. The band stops widening at the stationary value.</p></div>
+      </div>
+      <div class="card"><h2>Moments at T: simulation vs theory</h2><div class="scroll" id="momTable"></div>
+        <p class="muted">The standard error of the empirical mean is about s.d./&radic;2000, and the empirical variance has a relative error of order &radic;(2/1999) &asymp; 3% (more for the heavy-tailed GBM).</p></div>
+    </div>
+
+    <div id="e1t3" class="tab-content">
+      <div class="card">
+        <h2>Same Brownian path, two different processes</h2>
+        <button class="btn" onclick="renderCompare()">New path</button>
+        <div class="chart-container" style="height:340px"><canvas id="chCmp"></canvas></div>
+        <p class="muted">The same increments dW drive both processes (parameters as in the previous tab). GBM on the left axis, OU on the right axis. The GBM reacts multiplicatively to the noise and follows its own cumulated history; the OU is pulled back to m whenever it strays.</p>
+      </div>
+      <div class="grid-2">
+        <div class="card"><h3>Variance over time (log scale)</h3><div class="chart-container"><canvas id="chVarT"></canvas></div>
+          <p class="muted">GBM: variance increases exponentially and never saturates. OU: it saturates at &sigma;<sub>o</sub>&sup2;/2&theta;.</p></div>
+        <div class="card"><h3>Terminal distributions</h3>
+          <div class="chart-container" style="height:150px"><canvas id="chHG"></canvas></div>
+          <div class="chart-container" style="height:150px"><canvas id="chHO"></canvas></div>
+          <p class="muted">Top: S<sub>T</sub> against the log-normal density. Bottom: X<sub>T</sub> against the normal density.</p></div>
+      </div>
+      <div class="card"><h2>Side-by-side properties</h2>
+        <div class="scroll"><table>
+          <thead><tr><th>Property</th><th>GBM</th><th>Ornstein&ndash;Uhlenbeck</th></tr></thead>
+          <tbody>
+            <tr><td>Noise enters</td><td>multiplicatively (&sigma;S dW)</td><td>additively (&sigma;<sub>o</sub> dW)</td></tr>
+            <tr><td>Marginal law</td><td>log-normal, strictly positive</td><td>normal, can be negative</td></tr>
+            <tr><td>Mean</td><td>S<sub>0</sub>e<sup>&mu;t</sup> (exponential drift)</td><td>relaxes to m at rate &theta;</td></tr>
+            <tr><td>Variance as t &rarr; &infin;</td><td>grows without bound</td><td>converges to &sigma;<sub>o</sub>&sup2;/(2&theta;)</td></tr>
+            <tr><td>Stationary law</td><td>none</td><td>N(m, &sigma;<sub>o</sub>&sup2;/2&theta;)</td></tr>
+            <tr><td>Memory of the past</td><td>increments of ln S are independent: random walk in log</td><td>mean-reverting: deviations are forgotten with half-life ln2/&theta;</td></tr>
+            <tr><td>Typical use</td><td>asset prices (Black&ndash;Scholes)</td><td>interest rates, spreads, volatility (Vasicek)</td></tr>
+          </tbody></table></div></div>
+    </div>
+  </div>
+
+  <!-- ===================== EXERCISE 2 ===================== -->
+  <div id="ex2" class="exercise">
+    <div class="overview-banner">
+      <h2>&#128218; Exercise 2: The Poisson Law as the Limit of the Multinomial</h2>
+      <p>If n independent trials fall into k+1 categories with probabilities p<sub>i</sub> = &lambda;<sub>i</sub>/n for the first k categories (rare events) and the rest in category 0, then the counts (X<sub>1</sub>,&hellip;,X<sub>k</sub>) converge, as n &rarr; &infin; with &lambda;<sub>i</sub> fixed, to <strong>independent Poisson(&lambda;<sub>i</sub>)</strong> variables.</p>
+      <p class="formula">Mult(n; &lambda;<sub>1</sub>/n, &hellip;, &lambda;<sub>k</sub>/n, 1 &minus; &Lambda;/n)  &rarr;  &prod; Poisson(&lambda;<sub>i</sub>),    &Lambda; = &Sigma;&lambda;<sub>i</sub></p>
+      <p>Everything runs locally in your browser.</p>
+    </div>
+
+    <div class="nav-tabs">
+      <button class="nav-tab active" onclick="switchTab('ex2','e2t1',this)">1. Proof</button>
+      <button class="nav-tab" onclick="switchTab('ex2','e2t2',this)">2. Numerical Check</button>
+    </div>
+
+    <div id="e2t1" class="tab-content active">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Statement</h2>
+          <div class="flow-step">
+            <p>Let (X<sub>0</sub>, X<sub>1</sub>,&hellip;,X<sub>k</sub>) ~ Multinomial(n; p<sub>0</sub>, p<sub>1</sub>,&hellip;,p<sub>k</sub>) with p<sub>i</sub> = &lambda;<sub>i</sub>/n for i = 1..k and p<sub>0</sub> = 1 &minus; &Lambda;/n (n &gt; &Lambda;). For all fixed nonnegative integers x<sub>1</sub>,&hellip;,x<sub>k</sub>:</p>
+            <div class="formula">lim<sub>n&rarr;&infin;</sub> P(X<sub>1</sub>=x<sub>1</sub>,&hellip;,X<sub>k</sub>=x<sub>k</sub>) = &prod;<sub>i=1</sub><sup>k</sup> e<sup>&minus;&lambda;<sub>i</sub></sup>&lambda;<sub>i</sub><sup>x<sub>i</sub></sup>/x<sub>i</sub>!</div>
+          </div>
+          <h2>Proof</h2>
+          <div class="flow-step">
+            <p>Put s = x<sub>1</sub>+&hellip;+x<sub>k</sub> (fixed) and x<sub>0</sub> = n &minus; s. The multinomial pmf is</p>
+            <div class="formula">P = n!/(x<sub>1</sub>!&hellip;x<sub>k</sub>!(n&minus;s)!) &middot; &prod;(&lambda;<sub>i</sub>/n)<sup>x<sub>i</sub></sup> &middot; (1 &minus; &Lambda;/n)<sup>n&minus;s</sup>
+  = [ n!/((n&minus;s)! n<sup>s</sup>) ] &middot; [ &prod;&lambda;<sub>i</sub><sup>x<sub>i</sub></sup>/x<sub>i</sub>! ] &middot; (1 &minus; &Lambda;/n)<sup>n</sup> &middot; (1 &minus; &Lambda;/n)<sup>&minus;s</sup></div>
+            <p>Now take n &rarr; &infin; factor by factor:</p>
+            <ul>
+              <li><code>n!/((n&minus;s)! n<sup>s</sup>) = &prod;<sub>j=0</sub><sup>s&minus;1</sup>(1 &minus; j/n) &rarr; 1</code> (a product of s factors, each tending to 1).</li>
+              <li><code>(1 &minus; &Lambda;/n)<sup>n</sup> &rarr; e<sup>&minus;&Lambda;</sup></code> (definition of the exponential).</li>
+              <li><code>(1 &minus; &Lambda;/n)<sup>&minus;s</sup> &rarr; 1</code>.</li>
+              <li>The middle factor does not depend on n.</li>
+            </ul>
+            <p>Since e<sup>&minus;&Lambda;</sup> = &prod;e<sup>&minus;&lambda;<sub>i</sub></sup>, the limit is &prod;e<sup>&minus;&lambda;<sub>i</sub></sup>&lambda;<sub>i</sub><sup>x<sub>i</sub></sup>/x<sub>i</sub>!, a product of Poisson pmfs. Pointwise convergence of pmfs on a countable set implies convergence in total variation (Scheff&eacute;), hence in distribution. <span class="qed">&#8718;</span></p>
+          </div>
+        </div>
+        <div class="card">
+          <h2>Special case k = 1: Binomial &rarr; Poisson</h2>
+          <div class="flow-step"><p>Bin(n, &lambda;/n) &rarr; Poisson(&lambda;): the marginal of any single category is binomial, and the proof above with k = 1 is the classical &ldquo;law of rare events&rdquo;.</p></div>
+          <h2>Remarks</h2>
+          <div class="flow-step"><h4>Why independent in the limit?</h4>
+            <p>For any finite n the counts are negatively dependent: Cov(X<sub>i</sub>, X<sub>j</sub>) = &minus;np<sub>i</sub>p<sub>j</sub> = &minus;&lambda;<sub>i</sub>&lambda;<sub>j</sub>/n &rarr; 0, because a trial that lands in category i cannot land in j. When each category is rare this competition becomes negligible, and the correlation &minus;&radic;(p<sub>i</sub>p<sub>j</sub>/((1&minus;p<sub>i</sub>)(1&minus;p<sub>j</sub>))) &rarr; 0.</p></div>
+          <div class="flow-step"><h4>Rate of convergence (Le Cam)</h4>
+            <p>For the binomial, d<sub>TV</sub>(Bin(n,p), Poisson(np)) &le; np&sup2; = &lambda;&sup2;/n, so the error is O(1/n). The page computes the exact distances.</p></div>
+          <div class="flow-step"><h4>Poissonisation (converse)</h4>
+            <p>If N ~ Poisson(&Lambda;) and each of the N events is assigned independently to category i with probability &lambda;<sub>i</sub>/&Lambda;, the counts are <em>exactly</em> independent Poisson(&lambda;<sub>i</sub>). Equivalently, independent Poisson counts conditioned on their total are multinomial. This duality is why Poisson and multinomial models are interchangeable in practice (contingency tables, Poisson processes).</p></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="e2t2" class="tab-content">
+      <div class="card">
+        <div class="grid-3">
+          <div><label for="l1">&lambda;<sub>1</sub></label><select id="l1" onchange="renderE2()"><option>1</option><option selected>2</option><option>5</option></select></div>
+          <div><label for="l2">&lambda;<sub>2</sub></label><select id="l2" onchange="renderE2()"><option>1</option><option selected>3</option><option>5</option></select></div>
+          <div><label for="nPmf">n for the pmf plot</label><select id="nPmf" onchange="renderE2()"><option>10</option><option selected>20</option><option>50</option><option>200</option><option>10000</option></select></div>
+        </div>
+        <p class="muted">Two rare categories with p<sub>1</sub> = &lambda;<sub>1</sub>/n, p<sub>2</sub> = &lambda;<sub>2</sub>/n, plus a third category with the remaining probability. All numbers below are computed <strong>exactly</strong> (log-gamma formulas), not by simulation. Total variation distance d<sub>TV</sub> = &frac12;&Sigma;|P &minus; Q| over the whole support, with the tail outside the grid included.</p>
+      </div>
+      <div class="grid-2">
+        <div class="card"><h3>pmf of X<sub>1</sub>: Binomial(n, &lambda;<sub>1</sub>/n) vs Poisson(&lambda;<sub>1</sub>)</h3><div class="chart-container"><canvas id="chPmf"></canvas></div></div>
+        <div class="card"><h3>Total variation distance vs n (log&ndash;log)</h3><div class="chart-container"><canvas id="chTV"></canvas></div>
+          <p class="muted">Slope &minus;1: the error decays like 1/n. Le Cam&rsquo;s bound &lambda;&sup2;/n is valid for the marginal.</p></div>
+      </div>
+      <div class="card"><h2>Distances and dependence for increasing n</h2><div class="scroll" id="tvTable"></div></div>
+      <div class="card"><h2>Joint pmf at selected points (n from the selector)</h2><div class="scroll" id="jointTable"></div>
+        <p class="muted">The multinomial and the product of two Poissons agree increasingly well as n grows. The multinomial puts less mass on points with large X<sub>1</sub>+X<sub>2</sub> (it cannot exceed n, and the counts compete).</p></div>
+    </div>
+  </div>
+
+  <!-- ===================== EXERCISE 3 ===================== -->
+  <div id="ex3" class="exercise">
+    <div class="overview-banner">
+      <h2>&#128218; Exercise 3: Markov&rsquo;s and Chebyshev&rsquo;s Inequalities</h2>
+      <p>Both inequalities are proved (discrete and continuous case), compared with exact tail probabilities for several distributions, checked by Monte Carlo, and shown to be sharp for suitable extremal distributions.</p>
+      <p class="formula">Markov: X &ge; 0, a &gt; 0:  P(X &ge; a) &le; E[X]/a        Chebyshev: P(|X &minus; &mu;| &ge; k&sigma;) &le; 1/k&sup2;</p>
+      <p>Everything runs locally in your browser.</p>
+    </div>
+
+    <div class="nav-tabs">
+      <button class="nav-tab active" onclick="switchTab('ex3','e3t1',this)">1. Proofs</button>
+      <button class="nav-tab" onclick="switchTab('ex3','e3t2',this)">2. Bounds vs Exact Tails</button>
+      <button class="nav-tab" onclick="switchTab('ex3','e3t3',this)">3. Monte Carlo &amp; Tightness</button>
+    </div>
+
+    <div id="e3t1" class="tab-content active">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Markov&rsquo;s inequality</h2>
+          <div class="flow-step">
+            <p><strong>Claim.</strong> If X &ge; 0 has finite mean and a &gt; 0, then P(X &ge; a) &le; E[X]/a.</p>
+            <h4>Proof (any distribution)</h4>
+            <p>Pointwise, X &ge; X&middot;1{X&ge;a} &ge; a&middot;1{X&ge;a}: if X &lt; a the right side is 0 &le; X, and if X &ge; a it is a &le; X. Taking expectations (monotone and linear):</p>
+            <div class="formula">E[X] &ge; a&middot;E[1{X&ge;a}] = a&middot;P(X &ge; a)    &rArr;   P(X &ge; a) &le; E[X]/a   &#8718;</div>
+            <h4>Discrete case</h4>
+            <div class="formula">E[X] = &Sigma;<sub>x</sub> x p(x) &ge; &Sigma;<sub>x&ge;a</sub> x p(x) &ge; a&Sigma;<sub>x&ge;a</sub> p(x) = a P(X &ge; a)</div>
+            <h4>Continuous case (density f, f = 0 on x &lt; 0)</h4>
+            <div class="formula">E[X] = &int;<sub>0</sub><sup>&infin;</sup> x f(x) dx &ge; &int;<sub>a</sub><sup>&infin;</sup> x f(x) dx &ge; a&int;<sub>a</sub><sup>&infin;</sup> f(x) dx = a P(X &ge; a)</div>
+            <p>The first inequality drops the nonnegative integral over [0, a); the second uses x &ge; a on [a, &infin;).</p>
+          </div>
+          <h3>Generalisation</h3>
+          <p>For any nondecreasing &phi; &ge; 0 with &phi;(a) &gt; 0: P(X &ge; a) &le; E[&phi;(X)]/&phi;(a). With &phi;(x) = e<sup>sx</sup> this gives the Chernoff bound P(X &ge; a) &le; e<sup>&minus;sa</sup>E[e<sup>sX</sup>], exponentially small instead of 1/a.</p>
+        </div>
+        <div class="card">
+          <h2>Chebyshev&rsquo;s inequality</h2>
+          <div class="flow-step">
+            <p><strong>Claim.</strong> If X has mean &mu; and finite variance &sigma;&sup2;, then for every t &gt; 0: P(|X &minus; &mu;| &ge; t) &le; &sigma;&sup2;/t&sup2;. With t = k&sigma;: &le; 1/k&sup2;.</p>
+            <h4>Proof (Markov applied to (X &minus; &mu;)&sup2;)</h4>
+            <p>The variable Y = (X &minus; &mu;)&sup2; is nonnegative with E[Y] = &sigma;&sup2;, and {|X &minus; &mu;| &ge; t} = {Y &ge; t&sup2;}. By Markov:</p>
+            <div class="formula">P(|X &minus; &mu;| &ge; t) = P(Y &ge; t&sup2;) &le; E[Y]/t&sup2; = &sigma;&sup2;/t&sup2;   &#8718;</div>
+            <h4>Direct continuous proof</h4>
+            <div class="formula">&sigma;&sup2; = &int;(x&minus;&mu;)&sup2;f dx &ge; &int;<sub>|x&minus;&mu;|&ge;t</sub>(x&minus;&mu;)&sup2;f dx &ge; t&sup2;&int;<sub>|x&minus;&mu;|&ge;t</sub> f dx = t&sup2;P(|X&minus;&mu;| &ge; t)</div>
+          </div>
+          <h3>Consequences</h3>
+          <ul>
+            <li><strong>Weak law of large numbers:</strong> for X&#772;<sub>n</sub> with i.i.d. terms, P(|X&#772;<sub>n</sub> &minus; &mu;| &ge; &epsilon;) &le; &sigma;&sup2;/(n&epsilon;&sup2;) &rarr; 0.</li>
+            <li><strong>At least 1 &minus; 1/k&sup2; of the mass lies within k standard deviations</strong> of the mean, for any distribution with finite variance (75% within 2&sigma;, 88.9% within 3&sigma;).</li>
+            <li><strong>One-sided (Cantelli):</strong> P(X &minus; &mu; &ge; t) &le; &sigma;&sup2;/(&sigma;&sup2; + t&sup2;).</li>
+            <li>The bounds are distribution-free, so they are loose for specific laws (next tab).</li>
+          </ul>
+        </div>
+      </div>
+      <div class="card">
+        <h2>When are they sharp?</h2>
+        <ul>
+          <li><strong>Markov:</strong> equality holds for X = a with probability p and 0 otherwise: P(X &ge; a) = p = E[X]/a.</li>
+          <li><strong>Chebyshev:</strong> for any k &ge; 1, equality holds for the three-point law X = &minus;k&sigma;, 0, +k&sigma; with probabilities 1/(2k&sup2;), 1 &minus; 1/k&sup2;, 1/(2k&sup2;): variance &sigma;&sup2; and P(|X| &ge; k&sigma;) = 1/k&sup2;. So neither bound can be improved without extra assumptions.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div id="e3t2" class="tab-content">
+      <div class="card">
+        <div class="grid-3">
+          <div><label for="dSel">Distribution</label>
+            <select id="dSel" onchange="renderE3()">
+              <option value="exp">Exponential(1)</option><option value="unif">Uniform(0, 1)</option>
+              <option value="par">Pareto(&alpha; = 3, x<sub>m</sub> = 1)</option><option value="pois">Poisson(4)</option>
+              <option value="norm">Standard normal</option></select></div>
+          <div><span id="dInfo" class="muted"></span></div>
+        </div>
+        <p class="muted">For the standard normal, Markov is applied to the nonnegative variable |X| (mean &radic;(2/&pi;)).</p>
+      </div>
+      <div class="grid-2">
+        <div class="card"><h3>Markov: exact tail P(Y &ge; a) vs E[Y]/a</h3><div class="chart-container"><canvas id="chMk"></canvas></div></div>
+        <div class="card"><h3>Chebyshev: exact P(|X&minus;&mu;| &ge; k&sigma;) vs 1/k&sup2;</h3><div class="chart-container"><canvas id="chCh"></canvas></div></div>
+      </div>
+      <p class="muted" style="margin:-8px 0 20px">Log scale on the vertical axis, values below 10<sup>&minus;5</sup> are drawn at 10<sup>&minus;5</sup>. The bounds always lie above the exact tails.</p>
+    </div>
+
+    <div id="e3t3" class="tab-content">
+      <div class="card">
+        <h2>Monte Carlo check (200,000 samples of the distribution chosen in the previous tab)</h2>
+        <button class="btn" onclick="renderE3()">Resample</button>
+        <div class="scroll" id="mcTable"></div>
+      </div>
+      <div class="card">
+        <h2>Extremal distributions (equality cases)</h2>
+        <div class="scroll" id="extTable"></div>
+        <p class="muted">These are exact computations on the finite distributions, not simulations.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ================= Shared helpers ================= */
+const val = id => document.getElementById(id).value;
+const num = id => parseFloat(document.getElementById(id).value);
+const f4 = x => isFinite(x) ? (x !== 0 && Math.abs(x) < 1e-3 ? x.toExponential(2) : x.toFixed(4)) : 'n/a';
+const tbl = (head, rows) => '<table><thead><tr>' + head.map(h => `<th>${h}</th>`).join('') + '</tr></thead><tbody>' +
+  rows.map(r => '<tr>' + r.map(c => `<td>${c}</td>`).join('') + '</tr>').join('') + '</tbody></table>';
+const charts = {};
+function mk(id, cfg) { if (charts[id]) charts[id].destroy(); charts[id] = new Chart(document.getElementById(id), cfg); }
+const baseOpt = { responsive: true, maintainAspectRatio: false, animation: false };
+let spare = null;
+function randn() {
+  if (spare !== null) { const s = spare; spare = null; return s; }
+  const u = 1 - Math.random(), v = Math.random(), r = Math.sqrt(-2 * Math.log(u));
+  spare = r * Math.sin(2 * Math.PI * v); return r * Math.cos(2 * Math.PI * v);
+}
+const G7 = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+function lgamma(z) {
+  if (z < 0.5) return Math.log(Math.PI / Math.sin(Math.PI * z)) - lgamma(1 - z);
+  z -= 1; let x = G7[0]; for (let i = 1; i < 9; i++) x += G7[i] / (z + i);
+  const t = z + 7.5; return 0.5 * Math.log(2 * Math.PI) + (z + 0.5) * Math.log(t) - t + Math.log(x);
+}
+function erf(x) {
+  const s = Math.sign(x); x = Math.abs(x); const t = 1 / (1 + 0.3275911 * x);
+  const p = t * (0.254829592 + t * (-0.284496736 + t * (1.421413741 + t * (-1.453152027 + t * 1.061405429))));
+  return s * (1 - p * Math.exp(-x * x));
+}
+const Phi = z => 0.5 * (1 + erf(z / Math.SQRT2));
+const pdfN = (x, m, s) => Math.exp(-0.5 * ((x - m) / s) ** 2) / (s * Math.sqrt(2 * Math.PI));
+const LINE = (label, data, color, dash, pr, w) => ({ label, data, borderColor: color, backgroundColor: color, borderDash: dash || [], pointRadius: pr || 0, borderWidth: w || 1.8, tension: 0.1 });
+function histPdf(id, arr, lo, hi, B, pdf, label, color, thLabel) {
+  const w = (hi - lo) / B, c = new Array(B).fill(0), n = arr.length;
+  for (const v of arr) if (v >= lo && v < hi) c[Math.floor((v - lo) / w)]++;
+  const ctr = c.map((_, i) => lo + (i + 0.5) * w);
+  mk(id, { type: 'bar', data: { labels: ctr.map(x => x.toFixed(1)), datasets: [
+    { type: 'bar', label, data: c.map(x => x / (n * w)), backgroundColor: color, borderRadius: 2 },
+    { type: 'line', label: thLabel, data: ctr.map(pdf), borderColor: '#111', borderWidth: 2, pointRadius: 0 }] },
+    options: { ...baseOpt, scales: { x: { ticks: { maxTicksLimit: 8 } }, y: { beginAtZero: true } } } });
+}
+
+/* ================= EXERCISE 1 ================= */
+const gn = kind => kind === 'rad' ? (Math.random() < 0.5 ? -1 : 1) : randn();
+const N1 = 250, M1 = 2000, S0 = 100, MLEV = 100;
+let E1 = null;
+function readE1() {
+  return { mu: num('mu'), sg: num('sg'), th: num('th'), so: num('so'), T: num('Tsel'), x0: num('x0'), scheme: val('scheme'), noise: val('noise') };
+}
+const gMean = (P, t) => S0 * Math.exp(P.mu * t);
+const gVar = (P, t) => S0 * S0 * Math.exp(2 * P.mu * t) * (Math.exp(P.sg * P.sg * t) - 1);
+const oMean = (P, t) => MLEV + (P.x0 - MLEV) * Math.exp(-P.th * t);
+const oVar = (P, t) => P.so * P.so / (2 * P.th) * (1 - Math.exp(-2 * P.th * t));
+function runE1() {
+  const P = readE1(), st = document.getElementById('st1'); st.textContent = ' Simulating…';
+  setTimeout(() => {
+    const dt = P.T / N1, sq = Math.sqrt(dt), e = Math.exp(-P.th * dt), sdO = P.so * Math.sqrt((1 - e * e) / (2 * P.th)), drift = (P.mu - 0.5 * P.sg * P.sg) * dt;
+    const sG = new Float64Array(N1 + 1), qG = new Float64Array(N1 + 1), sO = new Float64Array(N1 + 1), qO = new Float64Array(N1 + 1);
+    const tG = new Float64Array(M1), tO = new Float64Array(M1), pG = [], pO = [];
+    for (let j = 0; j < M1; j++) {
+      let s = S0, x = P.x0; const a = j < 8 ? [s] : null, b = j < 8 ? [x] : null;
+      sG[0] += s; qG[0] += s * s; sO[0] += x; qO[0] += x * x;
+      for (let i = 1; i <= N1; i++) {
+        const z1 = gn(P.noise), z2 = gn(P.noise);
+        s = P.scheme === 'exact' ? s * Math.exp(drift + P.sg * sq * z1) : s + s * (P.mu * dt + P.sg * sq * z1);
+        x = P.scheme === 'exact' ? MLEV + (x - MLEV) * e + sdO * z2 : x + P.th * (MLEV - x) * dt + P.so * sq * z2;
+        sG[i] += s; qG[i] += s * s; sO[i] += x; qO[i] += x * x;
+        if (a) { a.push(s); b.push(x); }
+      }
+      tG[j] = s; tO[j] = x; if (a) { pG.push(a); pO.push(b); }
+    }
+    const mG = [], vG = [], mO = [], vO = [];
+    for (let i = 0; i <= N1; i++) {
+      mG.push(sG[i] / M1); vG.push((qG[i] - M1 * mG[i] ** 2) / (M1 - 1));
+      mO.push(sO[i] / M1); vO.push((qO[i] - M1 * mO[i] ** 2) / (M1 - 1));
+    }
+    E1 = { P, dt, mG, vG, mO, vO, tG, tO, pG, pO };
+    st.textContent = ` Done: ${M1} paths per process, ${N1} steps.`;
+    renderE1(); renderCompare();
+  }, 30);
+}
+function renderE1() {
+  const { P, dt, mG, vG, mO, vO, pG, pO } = E1, ts = Array.from({ length: N1 + 1 }, (_, i) => i * dt), lab = ts.map(t => t.toFixed(2));
+  const paths = (arr) => arr.map((p, i) => ({ label: 'path ' + (i + 1), data: p, borderColor: `hsla(${70 + i * 8},55%,${30 + (i % 3) * 8}%,.7)`, borderWidth: 1, pointRadius: 0 }));
+  const z = 1.645, qlog = t => [S0 * Math.exp((P.mu - P.sg * P.sg / 2) * t - z * P.sg * Math.sqrt(t)), S0 * Math.exp((P.mu - P.sg * P.sg / 2) * t + z * P.sg * Math.sqrt(t))];
+  mk('chG', { type: 'line', data: { labels: lab, datasets: paths(pG).concat([
+    LINE('Theory mean', ts.map(t => gMean(P, t)), '#111', [], 0, 2.2), LINE('Empirical mean', mG, '#d97706', [6, 4], 0, 2),
+    LINE('Theory 5% quantile', ts.map(t => qlog(t)[0]), '#7a7a7a', [3, 3]), LINE('Theory 95% quantile', ts.map(t => qlog(t)[1]), '#7a7a7a', [3, 3])]) },
+    options: { ...baseOpt, plugins: { legend: { display: false } }, scales: { x: { ticks: { maxTicksLimit: 8 }, title: { display: true, text: 't' } } } } });
+  mk('chO', { type: 'line', data: { labels: lab, datasets: paths(pO).concat([
+    LINE('Theory mean', ts.map(t => oMean(P, t)), '#111', [], 0, 2.2), LINE('Empirical mean', mO, '#d97706', [6, 4], 0, 2),
+    LINE('Mean − 1.645 sd', ts.map(t => oMean(P, t) - z * Math.sqrt(oVar(P, t))), '#7a7a7a', [3, 3]), LINE('Mean + 1.645 sd', ts.map(t => oMean(P, t) + z * Math.sqrt(oVar(P, t))), '#7a7a7a', [3, 3])]) },
+    options: { ...baseOpt, plugins: { legend: { display: false } }, scales: { x: { ticks: { maxTicksLimit: 8 }, title: { display: true, text: 't' } } } } });
+  const T = P.T;
+  document.getElementById('momTable').innerHTML = tbl(['Process at t = T', 'Empirical mean', 'Theoretical mean', 'Empirical variance', 'Theoretical variance'], [
+    ['GBM', f4(mG[N1]), f4(gMean(P, T)), f4(vG[N1]), f4(gVar(P, T))],
+    ['OU', f4(mO[N1]), f4(oMean(P, T)), f4(vO[N1]), f4(oVar(P, T))]]) +
+    `<p class="muted">OU stationary variance &sigma;<sub>o</sub>&sup2;/(2&theta;) = ${f4(P.so * P.so / (2 * P.th))}, half-life ln2/&theta; = ${f4(Math.LN2 / P.th)}. ${P.scheme === 'euler' ? 'Euler scheme: small systematic differences are expected from the discretisation.' : ''} ${P.noise === 'rad' ? 'Rademacher noise: close to Gaussian results for small steps (Donsker).' : ''}</p>`;
+  const pts = (arr) => arr.map((v, i) => ({ x: i * dt, y: v })).filter((p, i) => i >= 1 && p.y > 0);
+  mk('chVarT', { type: 'line', data: { datasets: [
+    LINE('GBM empirical', pts(vG), '#4d7c0f', [], 0, 1.6), LINE('GBM theory', ts.map(t => ({ x: t, y: gVar(P, t) })).filter((p, i) => i >= 1), '#4d7c0f', [6, 4], 0, 2),
+    LINE('OU empirical', pts(vO), '#2563eb', [], 0, 1.6), LINE('OU theory', ts.map(t => ({ x: t, y: oVar(P, t) })).filter((p, i) => i >= 1), '#2563eb', [6, 4], 0, 2)] },
+    options: { ...baseOpt, scales: { x: { type: 'linear', title: { display: true, text: 't' } }, y: { type: 'logarithmic', title: { display: true, text: 'Var(·)' } } } } });
+  const sorted = Float64Array.from(E1.tG).sort(), hiG = sorted[Math.floor(0.995 * (M1 - 1))] * 1.05, mu_l = Math.log(S0) + (P.mu - P.sg * P.sg / 2) * T, s_l = P.sg * Math.sqrt(T);
+  histPdf('chHG', E1.tG, 0, hiG, 36, s => s <= 0 ? 0 : Math.exp(-0.5 * ((Math.log(s) - mu_l) / s_l) ** 2) / (s * s_l * Math.sqrt(2 * Math.PI)), 'S_T', '#65a30d', 'log-normal density');
+  const mo = oMean(P, T), so_ = Math.sqrt(oVar(P, T));
+  histPdf('chHO', E1.tO, mo - 4 * so_, mo + 4 * so_, 36, x => pdfN(x, mo, so_), 'X_T', '#4d7c0f', 'normal density');
+}
+function renderCompare() {
+  if (!E1) return;
+  const P = E1.P, N = N1, dt = P.T / N, sq = Math.sqrt(dt), e = Math.exp(-P.th * dt), sdO = P.so * Math.sqrt((1 - e * e) / (2 * P.th)), drift = (P.mu - 0.5 * P.sg * P.sg) * dt;
+  let s = S0, x = P.x0; const A = [s], B = [x];
+  for (let i = 0; i < N; i++) {
+    const z = gn(P.noise), dW = sq * z;
+    s = P.scheme === 'exact' ? s * Math.exp(drift + P.sg * dW) : s + s * (P.mu * dt + P.sg * dW);
+    x = P.scheme === 'exact' ? MLEV + (x - MLEV) * e + sdO * z : x + P.th * (MLEV - x) * dt + P.so * dW;
+    A.push(s); B.push(x);
+  }
+  const lab = A.map((_, i) => (i * dt).toFixed(2));
+  mk('chCmp', { type: 'line', data: { labels: lab, datasets: [
+    { ...LINE('GBM (left axis)', A, '#4d7c0f', [], 0, 2), yAxisID: 'y' }, { ...LINE('OU (right axis)', B, '#d97706', [], 0, 2), yAxisID: 'y2' }] },
+    options: { ...baseOpt, scales: { x: { ticks: { maxTicksLimit: 10 }, title: { display: true, text: 't' } },
+      y: { position: 'left', title: { display: true, text: 'GBM S(t)' } }, y2: { position: 'right', grid: { drawOnChartArea: false }, title: { display: true, text: 'OU X(t)' } } } } });
+}
+
+/* ================= EXERCISE 2 ================= */
+const binPmf = (n, p, k) => (k < 0 || k > n) ? 0 : Math.exp(lgamma(n + 1) - lgamma(k + 1) - lgamma(n - k + 1) + k * Math.log(p) + (n - k) * Math.log(1 - p));
+const poisPmf = (l, k) => Math.exp(-l + k * Math.log(l) - lgamma(k + 1));
+function mulPmf(n, p1, p2, a, b) {
+  const c = n - a - b, p0 = 1 - p1 - p2;
+  if (c < 0 || p0 < -1e-12) return 0;
+  if (p0 <= 0) return c === 0 ? Math.exp(lgamma(n + 1) - lgamma(a + 1) - lgamma(b + 1) + a * Math.log(p1) + b * Math.log(p2)) : 0;
+  return Math.exp(lgamma(n + 1) - lgamma(a + 1) - lgamma(b + 1) - lgamma(c + 1) + a * Math.log(p1) + b * Math.log(p2) + c * Math.log(p0));
+}
+const Kof = l => Math.ceil(l + 12 * Math.sqrt(l) + 20);
+function tvMarg(n, l) {
+  const p = l / n, K = Kof(l); let s = 0, sb = 0, sp = 0;
+  for (let k = 0; k <= K; k++) { const b = binPmf(n, p, k), q = poisPmf(l, k); s += Math.abs(b - q); sb += b; sp += q; }
+  return 0.5 * (s + Math.max(0, 1 - sb) + Math.max(0, 1 - sp));
+}
+function tvJoint(n, l1, l2) {
+  const p1 = l1 / n, p2 = l2 / n, K1 = Kof(l1), K2 = Kof(l2); let s = 0, sm = 0, sq = 0;
+  for (let a = 0; a <= K1; a++) for (let b = 0; b <= K2; b++) {
+    const m = mulPmf(n, p1, p2, a, b), q = poisPmf(l1, a) * poisPmf(l2, b); s += Math.abs(m - q); sm += m; sq += q;
+  }
+  return 0.5 * (s + Math.max(0, 1 - sm) + Math.max(0, 1 - sq));
+}
+function renderE2() {
+  const l1 = num('l1'), l2 = num('l2'), L = l1 + l2, nP = +val('nPmf');
+  const NS = [6, 10, 20, 50, 100, 500, 1000, 10000].filter(n => n > L), rows = [], M = [], J = [], Bd = [];
+  NS.forEach(n => {
+    const tm = tvMarg(n, l1), tj = tvJoint(n, l1, l2), p1 = l1 / n, p2 = l2 / n, corr = -Math.sqrt(p1 * p2 / ((1 - p1) * (1 - p2)));
+    rows.push([n, p1.toFixed(5), f4(tm), f4(l1 * l1 / n), f4(tj), (tj * n).toFixed(3), f4(corr), f4(-l1 * l2 / n)]);
+    M.push({ x: n, y: tm }); J.push({ x: n, y: tj }); Bd.push({ x: n, y: l1 * l1 / n });
+  });
+  document.getElementById('tvTable').innerHTML = tbl(['n', 'p<sub>1</sub> = &lambda;<sub>1</sub>/n', 'd<sub>TV</sub> (X<sub>1</sub>, marginal)', 'Le Cam bound &lambda;<sub>1</sub>&sup2;/n', 'd<sub>TV</sub> joint (X<sub>1</sub>,X<sub>2</sub>)', 'n &middot; d<sub>TV</sub> joint', 'corr(X<sub>1</sub>,X<sub>2</sub>)', 'Cov(X<sub>1</sub>,X<sub>2</sub>) = &minus;&lambda;<sub>1</sub>&lambda;<sub>2</sub>/n'], rows) +
+    '<p class="muted">The product n&middot;d<sub>TV</sub> stabilises, confirming the O(1/n) rate. Correlation and covariance tend to 0.</p>';
+  mk('chTV', { type: 'line', data: { datasets: [LINE('Marginal X₁', M, '#4d7c0f', [], 3), LINE('Joint (X₁, X₂)', J, '#d97706', [], 3), LINE('Le Cam bound λ₁²/n', Bd, '#111', [6, 4], 0)] },
+    options: { ...baseOpt, scales: { x: { type: 'logarithmic', title: { display: true, text: 'n' } }, y: { type: 'logarithmic', title: { display: true, text: 'total variation distance' } } } } });
+  const p1 = l1 / nP, K = Math.min(Kof(l1), 30), lbl = [], bd = [], pd = [];
+  for (let k = 0; k <= K; k++) { lbl.push(k); bd.push(binPmf(nP, p1, k)); pd.push(poisPmf(l1, k)); }
+  mk('chPmf', { type: 'bar', data: { labels: lbl, datasets: [
+    { type: 'bar', label: `Binomial(${nP}, ${p1.toPrecision(3)})`, data: bd, backgroundColor: '#65a30d', borderRadius: 2 },
+    { type: 'line', label: `Poisson(${l1})`, data: pd, borderColor: '#111', borderWidth: 2, pointRadius: 3 }] },
+    options: { ...baseOpt, scales: { x: { title: { display: true, text: 'k' } }, y: { beginAtZero: true } } } });
+  const rawPts = [[0, 0], [1, 1], [2, 3], [Math.round(l1), Math.round(l2)], [5, 5], [8, 8]];
+  const seen = new Set();
+  const pts = rawPts.filter(([a, b]) => { const k = `${a},${b}`; if (seen.has(k)) return false; seen.add(k); return true; });
+  const p2 = l2 / nP, jr = [];
+  pts.forEach(([a, b]) => { const m = mulPmf(nP, p1, p2, a, b), q = poisPmf(l1, a) * poisPmf(l2, b); jr.push([`(${a}, ${b})`, m.toExponential(4), q.toExponential(4), q > 0 ? (m / q).toFixed(4) : 'n/a']); });
+  document.getElementById('jointTable').innerHTML = tbl(['(x<sub>1</sub>, x<sub>2</sub>)', `Multinomial, n = ${nP}`, 'Poisson(&lambda;<sub>1</sub>)&times;Poisson(&lambda;<sub>2</sub>)', 'ratio'], jr);
+}
+
+/* ================= EXERCISE 3 ================= */
+function poisArr(l) { const p = [Math.exp(-l)]; for (let k = 1; k < 200; k++) p.push(p[k - 1] * l / k); return p; }
+const PP = poisArr(4);
+const DISTS = {
+  exp: { name: 'Exponential(1)', mean: 1, sd: 1, mY: 1, tailY: a => a <= 0 ? 1 : Math.exp(-a), ge: x => x <= 0 ? 1 : Math.exp(-x), lt: x => x <= 0 ? 0 : 1 - Math.exp(-x), sample: () => -Math.log(1 - Math.random()), y: x => x },
+  unif: { name: 'Uniform(0,1)', mean: 0.5, sd: Math.sqrt(1 / 12), mY: 0.5, tailY: a => a <= 0 ? 1 : a >= 1 ? 0 : 1 - a, ge: x => x <= 0 ? 1 : x >= 1 ? 0 : 1 - x, lt: x => x <= 0 ? 0 : x >= 1 ? 1 : x, sample: () => Math.random(), y: x => x },
+  par: { name: 'Pareto(3, 1)', mean: 1.5, sd: Math.sqrt(0.75), mY: 1.5, tailY: a => a <= 1 ? 1 : Math.pow(a, -3), ge: x => x <= 1 ? 1 : Math.pow(x, -3), lt: x => x <= 1 ? 0 : 1 - Math.pow(x, -3), sample: () => Math.pow(1 - Math.random(), -1 / 3), y: x => x },
+  pois: { name: 'Poisson(4)', mean: 4, sd: 2, mY: 4,
+    le: x => { if (x < -1e-12) return 0; let s = 0; for (let j = 0; j <= Math.floor(x + 1e-12) && j < 200; j++) s += PP[j]; return Math.min(1, s); },
+    sample: () => { const L = Math.exp(-4); let k = 0, p = 1; do { k++; p *= Math.random(); } while (p > L); return k - 1; }, y: x => x },
+  norm: { name: 'Standard normal', mean: 0, sd: 1, mY: Math.sqrt(2 / Math.PI), tailY: a => a <= 0 ? 1 : 2 * (1 - Phi(a)), ge: x => 1 - Phi(x), lt: x => Phi(x), sample: randn, y: x => Math.abs(x) }
+};
+DISTS.pois.ge = x => 1 - DISTS.pois.le(x - 1e-9);
+DISTS.pois.tailY = a => a <= 0 ? 1 : DISTS.pois.ge(a);
+const chebExact = (D, k) => D.ge(D.mean + k * D.sd) + (D.le ? D.le(D.mean - k * D.sd) : D.lt(D.mean - k * D.sd));
+function renderE3() {
+  const key = val('dSel'), D = DISTS[key], FLR = 1e-5, cl = v => Math.max(v, FLR);
+  document.getElementById('dInfo').innerHTML = `${D.name}: &mu; = ${f4(D.mean)}, &sigma; = ${f4(D.sd)}. For Markov, E[Y] = ${f4(D.mY)} (Y = ${key === 'norm' ? '|X|' : 'X'}).`;
+  const A = [], MB = [], K = [], CE = [], CB = [];
+  for (let i = 0; i <= 70; i++) { const a = D.mY * (0.5 + i * 0.15); A.push(a); MB.push({ x: a, y: cl(Math.min(1, D.mY / a)) }); K.push({ x: a, y: cl(D.tailY(a)) }); }
+  for (let i = 0; i <= 60; i++) { const k = 0.5 + i * 0.08; CE.push({ x: k, y: cl(chebExact(D, k)) }); CB.push({ x: k, y: cl(Math.min(1, 1 / (k * k))) }); }
+  mk('chMk', { type: 'line', data: { datasets: [LINE('Exact P(Y ≥ a)', K, '#4d7c0f', [], 0, 2.2), LINE('Markov bound E[Y]/a', MB, '#dc2626', [6, 4], 0, 2)] },
+    options: { ...baseOpt, scales: { x: { type: 'linear', title: { display: true, text: 'a' } }, y: { type: 'logarithmic', min: FLR, max: 1.2 } } } });
+  mk('chCh', { type: 'line', data: { datasets: [LINE('Exact P(|X−μ| ≥ kσ)', CE, '#4d7c0f', [], 0, 2.2), LINE('Chebyshev bound 1/k²', CB, '#dc2626', [6, 4], 0, 2)] },
+    options: { ...baseOpt, scales: { x: { type: 'linear', title: { display: true, text: 'k' } }, y: { type: 'logarithmic', min: FLR, max: 1.2 } } } });
+  /* Monte Carlo */
+  const NS = 200000, xs = new Float64Array(NS); for (let i = 0; i < NS; i++) xs[i] = D.sample();
+  const rows = [];
+  [2, 3, 5].forEach(m => {
+    const a = m * D.mY; let c = 0; for (const v of xs) if (D.y(v) >= a) c++;
+    const ex = D.tailY(a), b = Math.min(1, D.mY / a), emp = c / NS;
+    rows.push([`Markov, a = ${m}&middot;E[Y] = ${f4(a)}`, f4(ex), f4(emp), f4(b), emp <= b + 3 / Math.sqrt(NS) ? '<span class="ok">&#10004;</span>' : '<span class="bad">&#10008;</span>']);
+  });
+  [1.5, 2, 3].forEach(k => {
+    let c = 0; for (const v of xs) if (Math.abs(v - D.mean) >= k * D.sd - 1e-12) c++;
+    const ex = chebExact(D, k), b = Math.min(1, 1 / (k * k)), emp = c / NS;
+    rows.push([`Chebyshev, k = ${k}`, f4(ex), f4(emp), f4(b), emp <= b + 3 / Math.sqrt(NS) ? '<span class="ok">&#10004;</span>' : '<span class="bad">&#10008;</span>']);
+  });
+  document.getElementById('mcTable').innerHTML = tbl(['Probability', 'Exact', 'Empirical (200,000)', 'Bound', 'Bound holds'], rows) +
+    '<p class="muted">Empirical and exact values agree within Monte Carlo noise (about 0.001); the bound is typically several times larger than the true probability. For the discrete Poisson law, ties at the threshold make &ldquo;&ge;&rdquo; matter.</p>';
+  /* extremal */
+  const a = 4, p = 0.2, em = a * p;
+  const k = 2, sg = 1, pk = 1 / (2 * k * k), vals = [-k * sg, 0, k * sg], prs = [pk, 1 - 2 * pk, pk];
+  const mean3 = vals.reduce((s, v, i) => s + v * prs[i], 0), var3 = vals.reduce((s, v, i) => s + (v - mean3) ** 2 * prs[i], 0), tail3 = prs[0] + prs[2];
+  document.getElementById('extTable').innerHTML = tbl(['Distribution', 'Mean / variance', 'Exact probability', 'Bound', 'Equality?'], [
+    [`Markov: X = ${a} with prob. ${p}, else 0 (a = ${a})`, `E[X] = ${em.toFixed(3)}`, `P(X ≥ ${a}) = ${p.toFixed(3)}`, `E[X]/a = ${(em / a).toFixed(3)}`, Math.abs(p - em / a) < 1e-12 ? '<span class="ok">yes</span>' : 'no'],
+    [`Chebyshev: X = &minus;2, 0, 2 with prob. 1/8, 3/4, 1/8 (k = 2, &sigma; = 1)`, `&mu; = ${mean3.toFixed(3)}, &sigma;&sup2; = ${var3.toFixed(3)}`, `P(|X| ≥ 2) = ${tail3.toFixed(3)}`, `1/k² = ${(1 / (k * k)).toFixed(3)}`, Math.abs(tail3 - 1 / (k * k)) < 1e-12 && Math.abs(var3 - 1) < 1e-12 ? '<span class="ok">yes</span>' : 'no']]);
+}
+
+/* ================= Navigation & init ================= */
+function resizeCharts() { Object.values(charts).forEach(c => c.resize()); }
+function showEx(id, btn) {
+  document.querySelectorAll('.exercise').forEach(e => e.classList.remove('active'));
+  document.querySelectorAll('.ex-btn').forEach(e => e.classList.remove('active'));
+  document.getElementById(id).classList.add('active'); btn.classList.add('active'); resizeCharts();
+}
+function switchTab(ex, id, btn) {
+  const root = document.getElementById(ex);
+  root.querySelectorAll('.tab-content').forEach(e => e.classList.remove('active'));
+  root.querySelectorAll('.nav-tab').forEach(e => e.classList.remove('active'));
+  document.getElementById(id).classList.add('active'); btn.classList.add('active'); resizeCharts();
+}
+window.onload = () => { runE1(); renderE2(); renderE3(); };
+</script>
+</body>
+</html>
